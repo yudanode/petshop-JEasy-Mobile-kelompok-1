@@ -507,3 +507,102 @@ table {
     }
 
 }
+
+
+/* =====================================
+   JEASYUI MOBILE INTEGRATION
+===================================== */
+
+.app-header-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.app-header-actions .easyui-linkbutton {
+    color: #fff;
+    border-color: #79aa97;
+    background: transparent;
+}
+
+/* Toolbar Mobile */
+
+#menuPanel .m-toolbar {
+    background: #245c4a;
+    border-color: #245c4a;
+    color: #fff;
+    min-height: 55px;
+}
+
+#menuPanel .m-title {
+    color: #fff;
+    font-weight: bold;
+}
+
+#menuPanel .m-back {
+    color: #fff !important;
+}
+
+/* Konten Menu */
+
+#menuPanel .menu-panel-content {
+    max-width: 640px;
+    margin: auto;
+    padding: 20px 16px 28px;
+}
+
+#menuPanel .menu-panel-content h2 {
+    margin-bottom: 8px;
+    color: #23332c;
+}
+
+#menuPanel .menu-panel-content p {
+    color: #66736c;
+    margin-bottom: 18px;
+}
+
+/* Daftar Menu Mobile */
+
+#menuPanel .m-list {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    background: #fff;
+    border: 1px solid #e0e7e2;
+    border-radius: 10px;
+    overflow: hidden;
+}
+
+#menuPanel .m-list li {
+    margin: 0;
+    padding: 0;
+}
+
+#menuPanel .m-list li a {
+    display: block;
+    padding: 14px 16px;
+    color: #245c4a;
+    text-decoration: none;
+    background: #fff;
+    border-bottom: 1px solid #edf1ee;
+}
+
+#menuPanel .m-list li:last-child a {
+    border-bottom: 0;
+}
+
+#menuPanel .m-list li a:active {
+    background: #e8f2ec;
+}
+
+@media (max-width: 400px) {
+    .app-header-actions {
+        gap: 5px;
+    }
+
+    .local-label {
+        font-size: 10px;
+        padding: 4px 7px;
+    }
+}
+
