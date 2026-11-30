@@ -29,7 +29,6 @@ $pageFile = __DIR__ . '/pages/' . $page . '.php';
     <link rel="stylesheet" href="assets/jeasyui/themes/default/easyui.css">
     <link rel="stylesheet" href="assets/jeasyui/themes/mobile.css">
     <link rel="stylesheet" href="assets/jeasyui/themes/icon.css">
-    <link rel="stylesheet" href="assets/css/style.css">
     <script src="assets/jeasyui/jquery.min.js"></script>
     <script src="assets/jeasyui/jquery.easyui.min.js"></script>
     <script src="assets/jeasyui/jquery.easyui.mobile.js"></script>
