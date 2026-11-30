@@ -46,6 +46,25 @@ catalog_run('POST', function (PDO $pdo) use ($input) {
             return;
         }
 
+        // Setelah penerimaan stok dicatat, detail pembelian dikunci.
+        // Buat transaksi pembelian baru jika ada barang tambahan.
+        $movementCheck = $pdo->prepare("
+            SELECT COUNT(*)
+            FROM stock_movements
+            WHERE reference_code = ?
+              AND movement_type = 'IN'
+        ");
+        $movementCheck->execute([$purchase['purchase_number']]);
+
+        if ((int) $movementCheck->fetchColumn() > 0) {
+            $pdo->rollBack();
+            catalog_response(
+                false,
+                'Detail tidak dapat ditambahkan karena penerimaan stok pembelian ini sudah dicatat. Buat transaksi pembelian baru untuk barang tambahan.'
+            );
+            return;
+        }
+
         $productStmt = $pdo->prepare("
             SELECT product_id
             FROM products

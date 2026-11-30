@@ -20,7 +20,7 @@ catalog_run('POST', function (PDO $pdo) use ($input) {
         $pdo->beginTransaction();
 
         $saleStmt = $pdo->prepare("
-            SELECT sale_id, invoice_number, paid_amount
+            SELECT sale_id, user_id, invoice_number, paid_amount
             FROM sales
             WHERE sale_id = ?
             FOR UPDATE
@@ -85,8 +85,6 @@ catalog_run('POST', function (PDO $pdo) use ($input) {
             return;
         }
 
-        // Periksa dan kurangi stok di dalam transaksi database.
-        // Riwayat stock_movements akan ditambahkan pada pekerjaan Anggota 7.
         $productLock = $pdo->prepare("
             SELECT product_id, product_name, stock
             FROM products
@@ -98,6 +96,12 @@ catalog_run('POST', function (PDO $pdo) use ($input) {
             UPDATE products
             SET stock = stock - ?
             WHERE product_id = ? AND stock >= ?
+        ");
+
+        $movementInsert = $pdo->prepare("
+            INSERT INTO stock_movements
+                (product_id, user_id, movement_type, quantity, reference_code, notes)
+            VALUES (?, ?, 'OUT', ?, ?, ?)
         ");
 
         foreach ($items as $item) {
@@ -113,7 +117,7 @@ catalog_run('POST', function (PDO $pdo) use ($input) {
                 return;
             }
 
-            if ((int) $product['stock'] < $quantity) {
+            if ($quantity <= 0 || (int) $product['stock'] < $quantity) {
                 $pdo->rollBack();
                 catalog_response(
                     false,
@@ -130,6 +134,15 @@ catalog_run('POST', function (PDO $pdo) use ($input) {
                 catalog_response(false, 'Gagal memperbarui stok. Silakan ulangi transaksi.');
                 return;
             }
+
+            // Hanya mencatat riwayat OUT. Stok sudah dikurangi satu kali di atas.
+            $movementInsert->execute([
+                $productId,
+                (int) $sale['user_id'],
+                $quantity,
+                $sale['invoice_number'],
+                'Penjualan dengan invoice ' . $sale['invoice_number']
+            ]);
         }
 
         $change = round($paidAmount - $grandTotal, 2);
@@ -154,7 +167,7 @@ catalog_run('POST', function (PDO $pdo) use ($input) {
 
         $pdo->commit();
 
-        catalog_response(true, 'Pembayaran berhasil. Transaksi selesai.', [
+        catalog_response(true, 'Pembayaran berhasil. Transaksi selesai dan riwayat stok OUT tercatat.', [
             'sale_id' => $saleId,
             'invoice_number' => $sale['invoice_number'],
             'total_amount' => $total,
