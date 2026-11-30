@@ -1,413 +1,536 @@
-<?php
-// Halaman manajemen kategori produk
-?>
+<section id="categoriesModule">
 
-<section class="category-page">
+    <style>
+        #categoriesModule {
+            width: 100%;
+            max-width: 100%;
+            min-width: 0;
+            padding: 12px;
+            color: #244b3d;
+        }
 
-    <div class="category-heading">
-        <div>
-            <h2>Kategori Produk</h2>
-            <p>Kelola kategori produk toko hewan.</p>
+        #categoriesModule * {
+            box-sizing: border-box;
+        }
+
+        #categoriesModule .m-toolbar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            min-height: 52px;
+            margin-bottom: 12px;
+            padding: 8px 12px;
+            border-radius: 10px;
+            background: #245c4a;
+            color: white;
+        }
+
+        #categoriesModule .m-title {
+            color: white;
+            font-size: 18px;
+            font-weight: bold;
+        }
+
+        #categoriesModule .category-panel {
+            width: 100%;
+            max-width: 100%;
+            min-width: 0;
+            margin-bottom: 12px;
+            padding: 12px;
+            border-radius: 10px;
+            background: white;
+        }
+
+        #categoriesModule .category-message {
+            min-height: 18px;
+            margin: 8px 0 0;
+            color: #36765c;
+            font-size: 13px;
+        }
+
+        #categoriesModule .category-message.error {
+            color: #bd3737;
+        }
+
+        #categoriesModule .empty-state {
+            padding: 20px;
+            color: #718078;
+            text-align: center;
+        }
+
+        #categoriesModule .category-card {
+            padding: 12px;
+            background: white;
+        }
+
+        #categoriesModule .category-card h3 {
+            margin: 0;
+            color: #244b3d;
+            font-size: 15px;
+        }
+
+        #categoriesModule .category-description {
+            margin: 7px 0 0;
+            color: #718078;
+            font-size: 13px;
+            overflow-wrap: anywhere;
+        }
+
+        #categoriesModule .category-actions {
+            display: flex;
+            gap: 8px;
+            margin-top: 12px;
+        }
+
+        #categoriesModule .category-actions button {
+            flex: 1;
+            min-height: 40px;
+            padding: 9px 12px;
+            border: 0;
+            border-radius: 7px;
+            cursor: pointer;
+            font-size: 13px;
+        }
+
+        #categoriesModule .btn-edit {
+            background: #eaf2ed;
+            color: #245c4a;
+        }
+
+        #categoriesModule .btn-delete {
+            background: #fce9e7;
+            color: #a43d35;
+        }
+
+        #categoriesModule .form-group {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            margin-bottom: 14px;
+        }
+
+        #categoriesModule .form-group label {
+            font-size: 13px;
+            font-weight: bold;
+        }
+
+        #categoriesModule .form-group input,
+        #categoriesModule .form-group textarea {
+            width: 100%;
+        }
+
+        #categoriesModule .form-actions {
+            display: flex;
+            justify-content: flex-end;
+            gap: 8px;
+            margin-top: 16px;
+        }
+
+        #categoriesModule .form-actions button {
+            min-height: 40px;
+            padding: 9px 14px;
+            border: 0;
+            border-radius: 7px;
+            cursor: pointer;
+        }
+
+        #categoriesModule .save-button {
+            background: #245c4a;
+            color: white;
+        }
+
+        #categoriesModule .cancel-button {
+            background: #eaf2ed;
+            color: #245c4a;
+        }
+
+        #categoriesModule button:disabled {
+            cursor: not-allowed;
+            opacity: .55;
+        }
+
+        @media (max-width: 480px) {
+            #categoriesModule {
+                padding: 8px;
+            }
+
+            #categoriesModule .category-panel {
+                padding: 9px;
+            }
+
+            #categoriesModule .form-actions button {
+                flex: 1;
+            }
+        }
+    </style>
+
+    <header class="m-toolbar">
+        <div class="m-title">Manajemen Kategori</div>
+        <div class="m-right">
+            <a href="javascript:void(0)"
+                id="addCategoryBtn"
+                class="easyui-linkbutton"
+                data-options="iconCls:'icon-add',plain:true">
+                Tambah
+            </a>
         </div>
+    </header>
 
-        <button type="button" id="btnCategoryAdd">
-            + Tambah Kategori
-        </button>
-    </div>
-
-    <div id="categoryMessage" class="category-message"></div>
-
-    <div class="category-toolbar">
-        <button type="button" id="btnCategoryEdit">
-            Edit
-        </button>
-
-        <button type="button" id="btnCategoryDelete">
-            Hapus
-        </button>
-
-        <button type="button" id="btnCategoryRefresh">
+    <div class="category-panel">
+        <a href="javascript:void(0)"
+            id="refreshCategories"
+            class="easyui-linkbutton"
+            data-options="iconCls:'icon-reload'">
             Refresh
-        </button>
+        </a>
+        <p id="categoryMessage" class="category-message" role="status"></p>
     </div>
 
-    <table id="categoryGrid"></table>
+    <div class="category-panel">
+        <div id="categoryList" style="width:100%;height:480px"></div>
+        <div id="emptyCategoriesMessage" class="empty-state" hidden>
+            Belum ada kategori.
+        </div>
+    </div>
+
+    <div id="categoryDialog"
+        title="Form Kategori"
+        style="display:none;padding:15px">
+
+        <form id="categoryForm" novalidate>
+            <input type="hidden" id="categoryId">
+
+            <div class="form-group">
+                <label for="categoryName">Nama Kategori *</label>
+                <input class="easyui-textbox"
+                    type="text"
+                    id="categoryName"
+                    maxlength="100"
+                    required
+                    data-options="prompt:'Contoh: Makanan Kucing'"
+                    style="width:100%">
+            </div>
+
+            <div class="form-group">
+                <label for="categoryDescription">Deskripsi</label>
+                <textarea class="easyui-textbox"
+                    id="categoryDescription"
+                    maxlength="2000"
+                    rows="4"
+                    data-options="multiline:true,height:110"
+                    style="width:100%"></textarea>
+            </div>
+
+            <p id="categoryFormMessage" class="category-message" role="status"></p>
+
+            <div class="form-actions">
+                <button type="button" id="cancelCategory" class="cancel-button">
+                    Batal
+                </button>
+                <button type="submit" id="saveCategory" class="save-button">
+                    Simpan Kategori
+                </button>
+            </div>
+        </form>
+    </div>
 
 </section>
 
-<!-- Dialog Form Kategori -->
-<div id="categoryDialog">
-
-    <form id="categoryForm">
-
-        <div class="category-form-group">
-            <label for="categoryName">Nama Kategori</label>
-
-            <input
-                type="text"
-                id="categoryName"
-                name="category_name"
-                maxlength="100"
-                placeholder="Contoh: Makanan Kucing"
-                required>
-        </div>
-
-        <div class="category-form-group">
-            <label for="categoryDescription">Deskripsi</label>
-
-            <textarea
-                id="categoryDescription"
-                name="description"
-                maxlength="2000"
-                rows="4"
-                placeholder="Deskripsi kategori..."></textarea>
-        </div>
-
-    </form>
-
-</div>
-
-<style>
-    .category-page {
-        background: white;
-        padding: 24px;
-        border-radius: 16px;
-    }
-
-    .category-heading {
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        gap: 12px;
-        margin-bottom: 20px;
-        flex-wrap: wrap;
-    }
-
-    .category-heading h2 {
-        margin: 0 0 6px;
-    }
-
-    .category-heading p {
-        color: #64748b;
-        margin: 0;
-    }
-
-    .category-page button {
-        padding: 10px 16px;
-        border: 1px solid #d8e4dd;
-        border-radius: 8px;
-        background: white;
-        color: #205b49;
-        cursor: pointer;
-    }
-
-    .category-page button:hover {
-        background: #e6f2ec;
-    }
-
-    #btnCategoryAdd {
-        background: #205b49;
-        color: white;
-    }
-
-    .category-toolbar {
-        display: flex;
-        gap: 8px;
-        flex-wrap: wrap;
-        margin-bottom: 15px;
-    }
-
-    .category-message {
-        margin-bottom: 12px;
-        color: #205b49;
-        font-size: 14px;
-    }
-
-    .category-form-group {
-        margin-bottom: 18px;
-    }
-
-    .category-form-group label {
-        display: block;
-        margin-bottom: 8px;
-        font-weight: 600;
-    }
-
-    .category-form-group input,
-    .category-form-group textarea {
-        width: 100%;
-        box-sizing: border-box;
-        padding: 11px;
-        border: 1px solid #d5ddd8;
-        border-radius: 7px;
-        font: inherit;
-    }
-
-    .category-form-group textarea {
-        resize: vertical;
-    }
-
-    @media (max-width: 600px) {
-        .category-page {
-            padding: 15px;
-        }
-
-        .category-heading {
-            align-items: flex-start;
-        }
-
-        #btnCategoryAdd {
-            width: 100%;
-        }
-    }
-</style>
-
 <script>
-    $(function() {
+    (function() {
+        const root = document.getElementById('categoriesModule');
 
-        let editingCategoryId = null;
+        if (!root || root.dataset.initialized === '1') return;
 
+        root.dataset.initialized = '1';
+
+        const jq = window.jQuery;
         const api = 'api/categories/';
+        let categories = [];
+        let editMode = false;
 
-        // Inisialisasi tabel
-        $('#categoryGrid').datagrid({
-            width: '100%',
-            height: 400,
-            fitColumns: true,
-            striped: true,
-            singleSelect: true,
-            rownumbers: true,
-            nowrap: false,
+        const $ = id => document.getElementById(id);
 
-            columns: [
-                [{
-                        field: 'category_id',
-                        title: 'ID',
-                        width: 50,
-                        align: 'center'
-                    },
-                    {
-                        field: 'category_name',
-                        title: 'Nama Kategori',
-                        width: 180
-                    },
-                    {
-                        field: 'description',
-                        title: 'Deskripsi',
-                        width: 250
-                    }
-                ]
-            ]
-        });
-
-        // Inisialisasi dialog
-        $('#categoryDialog').dialog({
-            title: 'Tambah Kategori',
-            width: Math.min($(window).width() - 32, 480),
-            height: 'auto',
-            closed: true,
-            modal: true,
-            resizable: false,
-
-            buttons: [{
-                    text: 'Simpan',
-                    iconCls: 'icon-save',
-                    handler: saveCategory
-                },
-                {
-                    text: 'Batal',
-                    handler: function() {
-                        $('#categoryDialog').dialog('close');
-                    }
-                }
-            ]
-        });
-
-        // READ: Memuat kategori
-        function loadCategories() {
-
-            $('#categoryMessage').text('Memuat kategori...');
-
-            $.getJSON(api + 'index.php')
-
-                .done(function(response) {
-
-                    if (!response.success) {
-                        $('#categoryMessage').text(response.message);
-                        return;
-                    }
-
-                    $('#categoryGrid').datagrid(
-                        'loadData',
-                        response.data || []
-                    );
-
-                    $('#categoryMessage').text(
-                        'Data kategori berhasil dimuat.'
-                    );
-
-                })
-
-                .fail(function() {
-                    $('#categoryMessage').text(
-                        'Gagal mengambil data kategori.'
-                    );
-                });
+        function escapeHTML(value) {
+            return String(value ?? '').replace(/[&<>"']/g, char => ({
+                '&': '&amp;',
+                '<': '&lt;',
+                '>': '&gt;',
+                '"': '&quot;',
+                "'": '&#039;'
+            })[char]);
         }
 
-        // CREATE: Membuka form tambah
-        $('#btnCategoryAdd').on('click', function() {
+        async function request(url, options = {}) {
+            const response = await fetch(url, options);
+            let result;
 
-            editingCategoryId = null;
+            try {
+                result = await response.json();
+            } catch (error) {
+                throw new Error('Respons server bukan JSON.');
+            }
 
-            $('#categoryForm')[0].reset();
+            if (!response.ok || result.success === false) {
+                throw new Error(result.message || 'Permintaan gagal.');
+            }
 
-            $('#categoryDialog').dialog(
-                'setTitle',
-                'Tambah Kategori'
+            return result;
+        }
+
+        function showMessage(id, message, error = false) {
+            $(id).textContent = message;
+            $(id).classList.toggle('error', error);
+        }
+
+        function renderCategories() {
+            const empty = categories.length === 0;
+            $('emptyCategoriesMessage').hidden = !empty;
+
+            jq('#categoryList').datalist('loadData', {
+                total: categories.length,
+                rows: categories
+            });
+        }
+
+        async function loadCategories() {
+            showMessage('categoryMessage', 'Memuat kategori...');
+
+            try {
+                const result = await request(api + 'index.php');
+                categories = result.data || [];
+                renderCategories();
+
+                showMessage(
+                    'categoryMessage',
+                    categories.length + ' kategori berhasil dimuat.'
+                );
+            } catch (error) {
+                categories = [];
+                renderCategories();
+                $('emptyCategoriesMessage').textContent = error.message;
+                showMessage('categoryMessage', error.message, true);
+                console.error(error);
+            }
+        }
+
+        function openModal(category = null) {
+            editMode = !!category;
+            $('categoryForm').reset();
+            $('categoryId').value = category?.category_id || '';
+
+            jq('#categoryName').textbox(
+                'setValue',
+                category?.category_name || ''
+            );
+            jq('#categoryDescription').textbox(
+                'setValue',
+                category?.description || ''
             );
 
-            $('#categoryDialog').dialog('open');
-        });
+            $('saveCategory').textContent =
+                editMode ? 'Simpan Perubahan' : 'Simpan Kategori';
+            showMessage('categoryFormMessage', '');
 
-        // UPDATE: Membuka form edit
-        $('#btnCategoryEdit').on('click', function() {
+            jq('#categoryDialog').dialog(
+                'setTitle',
+                editMode ? 'Edit Kategori' : 'Tambah Kategori'
+            );
+            jq('#categoryDialog').dialog('open');
+            jq('#categoryDialog').dialog('center');
+        }
 
-            const row = $('#categoryGrid').datagrid('getSelected');
+        function closeModal() {
+            jq('#categoryDialog').dialog('close');
+        }
 
-            if (!row) {
-                alert('Pilih kategori yang ingin diedit.');
+        $('categoryForm').addEventListener('submit', async function(event) {
+            event.preventDefault();
+
+            if (!jq(this).form('validate')) {
+                showMessage('categoryFormMessage', 'Nama kategori wajib diisi.', true);
                 return;
             }
 
-            editingCategoryId = row.category_id;
-
-            $('#categoryName').val(row.category_name);
-            $('#categoryDescription').val(row.description || '');
-
-            $('#categoryDialog').dialog(
-                'setTitle',
-                'Edit Kategori'
-            );
-
-            $('#categoryDialog').dialog('open');
-        });
-
-        // CREATE dan UPDATE: Menyimpan data
-        function saveCategory() {
-
-            const name = $('#categoryName').val().trim();
-            const description = $('#categoryDescription').val().trim();
+            const name = jq('#categoryName').textbox('getValue').trim();
+            const description = jq('#categoryDescription').textbox('getValue').trim();
 
             if (!name) {
-                alert('Nama kategori wajib diisi.');
+                showMessage('categoryFormMessage', 'Nama kategori wajib diisi.', true);
                 return;
             }
 
-            const data = {
-                category_name: name,
-                description: description
-            };
+            const button = $('saveCategory');
+            button.disabled = true;
+            button.textContent = 'Menyimpan...';
 
-            const isEdit = editingCategoryId !== null;
+            try {
+                const formData = new FormData();
+                formData.append('category_name', name);
+                formData.append('description', description);
 
-            if (isEdit) {
-                data.category_id = editingCategoryId;
-            }
-
-            const endpoint = isEdit ?
-                'update.php' :
-                'create.php';
-
-            $.ajax({
-
-                url: api + endpoint,
-                type: 'POST',
-                data: data,
-                dataType: 'json',
-
-                success: function(response) {
-
-                    if (!response.success) {
-                        alert(response.message);
-                        return;
-                    }
-
-                    $('#categoryDialog').dialog('close');
-
-                    alert(response.message);
-
-                    loadCategories();
-                },
-
-                error: function(xhr) {
-
-                    const response = xhr.responseJSON;
-
-                    alert(
-                        response?.message ||
-                        'Terjadi kesalahan saat menyimpan kategori.'
-                    );
+                if (editMode) {
+                    formData.append('category_id', $('categoryId').value);
                 }
-            });
-        }
 
-        // DELETE: Menghapus kategori
-        $('#btnCategoryDelete').on('click', function() {
+                const endpoint = editMode ? 'update.php' : 'create.php';
+                const result = await request(api + endpoint, {
+                    method: 'POST',
+                    body: formData
+                });
 
-            const row = $('#categoryGrid').datagrid('getSelected');
-
-            if (!row) {
-                alert('Pilih kategori yang ingin dihapus.');
-                return;
+                closeModal();
+                await loadCategories();
+                showMessage('categoryMessage', result.message);
+            } catch (error) {
+                showMessage('categoryFormMessage', error.message, true);
+            } finally {
+                button.disabled = false;
+                button.textContent =
+                    editMode ? 'Simpan Perubahan' : 'Simpan Kategori';
             }
-
-            const confirmation = confirm(
-                'Yakin ingin menghapus kategori ' +
-                row.category_name + '?'
-            );
-
-            if (!confirmation) {
-                return;
-            }
-
-            $.ajax({
-
-                url: api + 'delete.php',
-                type: 'POST',
-
-                data: {
-                    category_id: row.category_id
-                },
-
-                dataType: 'json',
-
-                success: function(response) {
-
-                    alert(response.message);
-
-                    if (response.success) {
-                        loadCategories();
-                    }
-                },
-
-                error: function(xhr) {
-
-                    const response = xhr.responseJSON;
-
-                    alert(
-                        response?.message ||
-                        'Gagal menghapus kategori.'
-                    );
-                }
-            });
         });
 
-        // Refresh
-        $('#btnCategoryRefresh').on('click', loadCategories);
+        async function deleteCategory(category, button) {
+            const remove = async function() {
+                button.disabled = true;
 
-        // Memuat data saat halaman dibuka
-        loadCategories();
+                try {
+                    const formData = new FormData();
+                    formData.append('category_id', category.category_id);
 
-    });
+                    const result = await request(api + 'delete.php', {
+                        method: 'POST',
+                        body: formData
+                    });
+
+                    await loadCategories();
+                    showMessage('categoryMessage', result.message);
+                } catch (error) {
+                    showMessage('categoryMessage', error.message, true);
+                    button.disabled = false;
+                }
+            };
+
+            const confirmDelete = function(confirmed) {
+                if (confirmed) remove();
+            };
+
+            if (jq.messager) {
+                jq.messager.confirm(
+                    'Konfirmasi Hapus',
+                    'Yakin ingin menghapus kategori ' +
+                        escapeHTML(category.category_name) + '?',
+                    confirmDelete
+                );
+            } else if (window.confirm(
+                'Yakin ingin menghapus kategori ' +
+                    category.category_name + '?'
+            )) {
+                await remove();
+            }
+        }
+
+        root.addEventListener('click', function(event) {
+            const addButton = event.target.closest('#addCategoryBtn');
+
+            if (addButton) {
+                event.preventDefault();
+                event.stopPropagation();
+                openModal();
+                return;
+            }
+
+            const actionButton = event.target.closest('button[data-action]');
+            if (!actionButton) return;
+
+            event.preventDefault();
+            event.stopPropagation();
+
+            const category = categories.find(item =>
+                Number(item.category_id) === Number(actionButton.dataset.id)
+            );
+
+            if (!category) return;
+
+            if (actionButton.dataset.action === 'edit') {
+                openModal(category);
+            } else if (actionButton.dataset.action === 'delete') {
+                deleteCategory(category, actionButton);
+            }
+        }, true);
+
+        $('cancelCategory').addEventListener('click', closeModal);
+        $('refreshCategories').addEventListener('click', function(event) {
+            event.preventDefault();
+            loadCategories();
+        });
+
+        async function init() {
+            try {
+                jq.parser.parse(root);
+
+                jq('#categoryList').datalist({
+                    width: '100%',
+                    height: 480,
+                    border: false,
+                    lines: true,
+                    singleSelect: true,
+                    valueField: 'category_id',
+                    textField: 'category_name',
+                    textFormatter: function(value, row) {
+                        return `
+                            <article class="category-card">
+                                <h3>${escapeHTML(row.category_name)}</h3>
+                                <p class="category-description">${
+                                    escapeHTML(row.description || 'Tidak ada deskripsi.')
+                                }</p>
+                                <div class="category-actions">
+                                    <button type="button"
+                                        class="btn-edit"
+                                        data-action="edit"
+                                        data-id="${Number(row.category_id)}">
+                                        Edit
+                                    </button>
+                                    <button type="button"
+                                        class="btn-delete"
+                                        data-action="delete"
+                                        data-id="${Number(row.category_id)}">
+                                        Hapus
+                                    </button>
+                                </div>
+                            </article>
+                        `;
+                    }
+                });
+
+                jq('#categoryDialog').dialog({
+                    title: 'Tambah Kategori',
+                    width: Math.min(window.innerWidth - 24, 560),
+                    height: Math.min(window.innerHeight - 30, 620),
+                    closed: true,
+                    modal: true,
+                    resizable: false,
+                    draggable: false,
+                    shadow: true
+                });
+
+                await loadCategories();
+            } catch (error) {
+                showMessage('categoryMessage', error.message, true);
+                console.error(error);
+            }
+        }
+
+        if (jq && jq.fn.datalist && jq.fn.dialog && jq.fn.textbox && jq.fn.form) {
+            jq(init);
+        } else {
+            showMessage(
+                'categoryMessage',
+                'Komponen JEasyUI belum berhasil dimuat.',
+                true
+            );
+        }
+    })();
 </script>
