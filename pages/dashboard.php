@@ -2,6 +2,7 @@
     <div class="section-heading">
         <div><h2>Dashboard</h2><p>Ringkasan toko hari ini</p></div>
         <a href="javascript:void(0)" id="refresh-dashboard" class="easyui-linkbutton" data-options="iconCls:'icon-reload'">Refresh</a>
+        
     </div>
     <div class="stats-grid">
         <div class="stat"><span>Total produk</span><strong id="total-produk">—</strong></div>
@@ -19,3 +20,4 @@
     <h3>Produk terbaru</h3>
     <ul id="recent-products" class="product-list"><li>Memuat data...</li></ul>
 </section>
+
