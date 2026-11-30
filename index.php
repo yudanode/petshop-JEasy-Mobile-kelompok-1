@@ -36,12 +36,12 @@ $pageFile = __DIR__ . '/pages/' . $page . '.php';
 
 <body>
     <div class="app-shell">
-        <div class="app-header">
+        <header class="app-header">
             <div><small>KASIR TOKO HEWAN</small>
                 <h1>Pet Shop</h1>
             </div>
             <span class="local-label">LAN lokal</span>
-        </div>
+        </header>
         <main class="app-content">
             <?php if (is_file($pageFile) && filesize($pageFile) > 0): ?>
                 <?php require $pageFile; ?>
