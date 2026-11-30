@@ -12,8 +12,8 @@ if (!is_array($input)) {
 
 catalog_run('POST', function (PDO $pdo) use ($input) {
 
-    // ID kasir wajib diambil dari session login, bukan dari input browser.
-    // Jika nama session di aplikasi berbeda, sesuaikan bagian ini dengan api/auth.
+    // Jika session login tersedia, gunakan user yang sedang login.
+    // Untuk demo satu dashboard tanpa login, gunakan user pertama di tabel users.
     $userId = (int) (
         $_SESSION['user_id']
         ?? $_SESSION['user']['user_id']
@@ -22,9 +22,18 @@ catalog_run('POST', function (PDO $pdo) use ($input) {
     );
 
     if ($userId <= 0) {
+        $userId = (int) $pdo->query("
+            SELECT user_id
+            FROM users
+            ORDER BY user_id ASC
+            LIMIT 1
+        ")->fetchColumn();
+    }
+
+    if ($userId <= 0) {
         catalog_response(
             false,
-            'Session user_id tidak ditemukan. Periksa struktur session pada modul login di api/auth.'
+            'Belum ada data pengguna/kasir di tabel users. Tambahkan minimal satu user terlebih dahulu.'
         );
         return;
     }
@@ -38,18 +47,6 @@ catalog_run('POST', function (PDO $pdo) use ($input) {
 
     if (!in_array($paymentMethod, ['cash', 'transfer', 'qris'], true)) {
         catalog_response(false, 'Metode pembayaran harus cash, transfer, atau qris.');
-        return;
-    }
-
-    $userCheck = $pdo->prepare("
-        SELECT user_id
-        FROM users
-        WHERE user_id = ?
-    ");
-    $userCheck->execute([$userId]);
-
-    if (!$userCheck->fetch()) {
-        catalog_response(false, 'Akun kasir pada session tidak ditemukan di database.');
         return;
     }
 
@@ -72,7 +69,6 @@ catalog_run('POST', function (PDO $pdo) use ($input) {
         }
     }
 
-    // Nomor invoice dibuat di server agar unik dan tidak dapat dimanipulasi dari browser.
     $invoiceNumber = null;
     $exists = $pdo->prepare("
         SELECT sale_id
