@@ -23,10 +23,6 @@
 #saleDetailsModule .primary { background:#245e4b; color:#fff; }
 #saleDetailsModule .secondary { background:#e8f1ec; color:#245e4b; }
 #saleDetailsModule .danger { background:#fde8e8; color:#a52b2b; }
-#saleDetailsModule .sd-row {
-    border:1px solid #e0e8e3; border-radius:10px;
-    padding:12px; margin-top:9px;
-}
 #saleDetailsModule .sd-row-head {
     display:flex; align-items:flex-start; justify-content:space-between; gap:12px;
 }
@@ -48,6 +44,35 @@
 }
 #saleDetailsModule .sd-status.done { background:#e3f4e9; color:#21643d; }
 #saleDetailsModule .sd-actions { display:flex; flex-wrap:wrap; gap:5px; }
+#saleDetailsModule,
+#saleDetailsModule * { box-sizing:border-box; }
+#saleDetailsModule { width:100%; max-width:100%; min-width:0; }
+#saleDetailsModule .sd-toolbar {
+    display:flex; align-items:center; justify-content:space-between; gap:8px;
+    margin-bottom:12px; padding:10px 12px; border-radius:10px;
+    background:#245c4a; color:#fff;
+}
+#saleDetailsModule .sd-toolbar strong { font-size:16px; }
+#saleDetailsModule .sd-toolbar .easyui-linkbutton,
+#saleDetailsModule .sd-toolbar .easyui-linkbutton .l-btn-text,
+#saleDetailsModule .sd-toolbar .easyui-linkbutton .l-btn-icon { color:#fff !important; }
+#saleDetailsModule .sd-state { margin:9px 0 0; color:#36765c; font-size:13px; line-height:1.5; }
+#saleDetailsModule .sd-state.error,
+#saleDetailsModule .sd-message.error { color:#bd3737; }
+#saleDetailsModule .sd-field { display:flex; flex-direction:column; gap:6px; min-width:0; margin-top:11px; }
+#saleDetailsModule .sd-field label { margin:0; }
+#saleDetailsModule .textbox,
+#saleDetailsModule .combo,
+#saleDetailsModule .numberbox { max-width:100%; }
+#saleDetailsModule .sd-item { min-width:0; padding:13px; background:#fff; overflow-wrap:anywhere; }
+#saleDetailsModule .sd-item p { margin:6px 0; color:#65766d; font-size:13px; }
+#saleDetailsModule .sd-actions button,
+#saleDetailsModule .primary { min-height:42px; }
+#saleDetailsModule .sd-total strong { overflow-wrap:anywhere; }
+#saleDetailsModule .textbox { width:100% !important; }
+#saleDetailsModule .sd-card h3 { margin-top:0; }
+#saleDetailsModule .sd-back,
+#saleDetailsModule .sd-refresh { min-height:40px; }
 @media(min-width:760px) {
     #saleDetailsModule .sd-layout {
         display:grid; grid-template-columns:minmax(0,1.2fr) minmax(280px,.8fr);
@@ -60,13 +85,23 @@
 }
 </style>
 
+<div class="sd-toolbar">
+    <a href="javascript:void(0)" id="sdBack" class="easyui-linkbutton sd-back"
+        data-options="plain:true,outline:true,iconCls:'icon-back'">
+        Kembali
+    </a>
+    <strong>Detail Penjualan</strong>
+    <a href="javascript:void(0)" id="sdRefresh" class="easyui-linkbutton sd-refresh"
+        data-options="plain:true,outline:true,iconCls:'icon-reload'">
+        Muat ulang
+    </a>
+</div>
+<p id="sdPageState" class="sd-state" role="status" aria-live="polite">Memuat transaksi...</p>
+
 <div class="sd-card">
-    <button type="button" class="secondary" id="sdBack">← Kembali ke Penjualan</button>
-    <div style="margin-top:13px">
-        <h2>Detail Penjualan</h2>
-        <div id="sdInvoice" class="sd-muted">Memuat transaksi...</div>
-        <div id="sdStatus" style="margin-top:8px"></div>
-    </div>
+    <h2>Informasi Transaksi</h2>
+    <div id="sdInvoice" class="sd-muted">Memuat transaksi...</div>
+    <div id="sdStatus" style="margin-top:8px"></div>
 </div>
 
 <div class="sd-layout">
@@ -75,12 +110,14 @@
             <h3>Tambah Produk</h3>
             <form id="sdAddForm">
                 <label for="sdProduct">Pilih Produk *</label>
-                <select id="sdProduct" required>
+                <select id="sdProduct" class="easyui-combobox" style="width:100%"
+                    data-options="valueField:'product_id',textField:'product_label',editable:false,panelHeight:'auto'">
                     <option value="">Memuat produk...</option>
                 </select>
 
                 <label for="sdQuantity">Jumlah *</label>
-                <input id="sdQuantity" type="number" min="1" step="1" value="1" required>
+                <input id="sdQuantity" class="easyui-numberbox" type="text" value="1"
+                    data-options="min:1,precision:0,width:'100%'">
 
                 <button class="primary" id="sdAddButton" type="submit">+ Tambahkan ke Keranjang</button>
             </form>
@@ -89,7 +126,10 @@
 
         <div class="sd-card">
             <h3>Keranjang Penjualan</h3>
-            <div id="sdItems">Memuat detail barang...</div>
+            <p id="sdItemsState" class="sd-state" role="status" aria-live="polite">
+                Memuat detail barang...
+            </p>
+            <div id="sdItems" class="easyui-datalist" style="width:100%"></div>
         </div>
     </div>
 
@@ -99,7 +139,8 @@
             <div class="sd-total"><span>Subtotal</span><strong id="sdSubtotal">Rp0</strong></div>
 
             <label for="sdDiscount">Diskon (Rp)</label>
-            <input id="sdDiscount" type="number" min="0" step="100" value="0">
+            <input id="sdDiscount" class="easyui-numberbox" type="text" value="0"
+                data-options="min:0,precision:2,groupSeparator:',',width:'100%'">
 
             <div class="sd-total" style="margin-top:10px">
                 <strong>Total Bayar</strong>
@@ -109,17 +150,19 @@
             <div class="sd-muted" id="sdPaymentMethod" style="margin-top:8px">Metode pembayaran: -</div>
 
             <label for="sdPaid">Uang Diterima (Rp)</label>
-            <input id="sdPaid" type="number" min="0" step="100" value="0">
+            <input id="sdPaid" class="easyui-numberbox" type="text" value="0"
+                data-options="min:0,precision:2,groupSeparator:',',width:'100%'">
 
             <div class="sd-total" style="margin-top:10px">
                 <span>Kembalian</span>
                 <strong id="sdChange">Rp0</strong>
             </div>
 
-            <button class="primary" id="sdCheckout" type="button" style="width:100%;margin-top:14px">
+            <button class="primary" id="sdCheckout" type="button"
+                style="width:100%;margin-top:14px">
                 Selesaikan Pembayaran
             </button>
-            <div id="sdCheckoutMessage" class="sd-message" role="status"></div>
+            <div id="sdCheckoutMessage" class="sd-message" role="status" aria-live="polite"></div>
         </div>
     </div>
 </div>
@@ -131,20 +174,18 @@
     if (!root || root.dataset.initialized === '1') return;
     root.dataset.initialized = '1';
 
+    const jq = window.jQuery;
     const params = new URLSearchParams(window.location.search);
     const saleId = Number(params.get('sale_id') || 0);
     const api = 'api/sales/';
     let sale = null;
     let items = [];
     let products = [];
+    let addingProduct = false;
+    let checkoutInProgress = false;
+    const busyDetails = new Set();
 
     const itemBox = root.querySelector('#sdItems');
-    const addMessage = root.querySelector('#sdAddMessage');
-    const checkoutMessage = root.querySelector('#sdCheckoutMessage');
-    const productSelect = root.querySelector('#sdProduct');
-    const quantityInput = root.querySelector('#sdQuantity');
-    const discountInput = root.querySelector('#sdDiscount');
-    const paidInput = root.querySelector('#sdPaid');
 
     function esc(value) {
         return String(value ?? '').replace(/[&<>"']/g, c => ({
@@ -158,6 +199,17 @@
 
     function paymentLabel(value) {
         return ({cash:'Tunai', transfer:'Transfer', qris:'QRIS'})[value] || value || '-';
+    }
+
+    function showState(id, text, error) {
+        const element = root.querySelector('#' + id);
+        element.textContent = text || '';
+        element.classList.toggle('error', Boolean(error));
+    }
+
+    function numberBoxValue(id) {
+        const value = jq('#' + id).numberbox('textbox').val();
+        return Number(String(value || '0').replace(/,/g, ''));
     }
 
     async function request(url, options = {}) {
@@ -184,33 +236,37 @@
     }
 
     function setLocked(locked) {
-        root.querySelector('#sdAddCard').hidden = locked;
+        const editable = Boolean(sale) && !locked;
+        root.querySelector('#sdAddCard').hidden = !editable;
         root.querySelectorAll('[data-edit-control]').forEach(el => {
-            el.disabled = locked;
+            el.disabled = !editable;
         });
-        discountInput.disabled = locked;
-        paidInput.disabled = locked;
-        root.querySelector('#sdCheckout').disabled = locked;
+        jq('#sdDiscount').numberbox(editable ? 'enable' : 'disable');
+        jq('#sdPaid').numberbox(editable ? 'enable' : 'disable');
+        jq('#sdProduct').combobox(editable ? 'enable' : 'disable');
+        jq('#sdQuantity').numberbox(editable ? 'enable' : 'disable');
+        root.querySelector('#sdAddButton').disabled = !editable || addingProduct;
+        root.querySelector('#sdCheckout').disabled =
+            !editable || !items.length || checkoutInProgress;
         root.querySelector('#sdCheckout').textContent =
-            locked ? 'Pembayaran Selesai' : 'Selesaikan Pembayaran';
+            isPaid() ? 'Pembayaran Selesai' : 'Selesaikan Pembayaran';
     }
 
     async function loadProducts() {
         const result = await request(api + 'details/products.php');
-        products = result.data || [];
-
-        productSelect.innerHTML = '<option value="">-- Pilih produk --</option>';
-
-        products.forEach(p => {
-            const option = document.createElement('option');
-            option.value = p.product_id;
-            option.disabled = Number(p.stock) <= 0;
-            option.textContent =
-                p.product_code + ' - ' + p.product_name +
-                ' | ' + money(p.selling_price) +
-                ' | Stok: ' + p.stock;
-            productSelect.appendChild(option);
-        });
+        products = Array.isArray(result.data) ? result.data : [];
+        jq('#sdProduct').combobox('loadData', products
+            .filter(product => Number(product.stock) > 0)
+            .map(product => ({
+                product_id: String(product.product_id),
+                product_label: product.product_code + ' - ' +
+                    product.product_name + ' | ' +
+                    money(product.selling_price) + ' | Stok: ' + product.stock
+            }))
+        );
+        if (!products.some(product => Number(product.stock) > 0)) {
+            showState('sdAddMessage', 'Tidak ada produk dengan stok tersedia.', false);
+        }
     }
 
     async function loadSale() {
@@ -220,8 +276,11 @@
             api + 'details/index.php?sale_id=' + encodeURIComponent(saleId)
         );
 
+        if (!result.data || !result.data.sale) {
+            throw new Error('Data transaksi tidak tersedia.');
+        }
         sale = result.data.sale;
-        items = result.data.items || [];
+        items = Array.isArray(result.data.items) ? result.data.items : [];
 
         root.querySelector('#sdInvoice').innerHTML =
             '<strong>' + esc(sale.invoice_number) + '</strong>' +
@@ -236,30 +295,18 @@
             ? '<span class="sd-status done">Pembayaran selesai</span>'
             : '<span class="sd-status">Menunggu pembayaran</span>';
 
-        discountInput.value = Number(sale.discount || 0);
-        paidInput.value = Number(sale.paid_amount || 0);
+        jq('#sdDiscount').numberbox('setValue', Number(sale.discount || 0));
+        jq('#sdPaid').numberbox('setValue', Number(sale.paid_amount || 0));
 
         renderItems();
-        updateSummary();
+        updateSummary(false);
         setLocked(isPaid());
     }
 
-    function renderItems() {
-        if (!items.length) {
-            itemBox.innerHTML = '<p class="sd-muted">Keranjang masih kosong. Tambahkan produk terlebih dahulu.</p>';
-            return;
-        }
-
-        itemBox.innerHTML = items.map(item => `
-            <div class="sd-row">
-                <div class="sd-row-head">
-                    <div>
-                        <strong>${esc(item.product_name)}</strong>
-                        <p>Kode: ${esc(item.product_code)} · Satuan: ${esc(item.unit || 'pcs')}</p>
-                        <p>Harga: ${money(item.selling_price)}</p>
-                    </div>
-                    <strong>${money(item.subtotal)}</strong>
-                </div>
+    function renderDetailCard(value, item) {
+        const actions = isPaid()
+            ? ''
+            : `
                 <div class="sd-qty">
                     <label style="margin:0" for="sdQty${Number(item.sale_detail_id)}">Jumlah</label>
                     <input data-edit-control type="number" min="1" step="1"
@@ -272,18 +319,55 @@
                             data-action="delete" data-id="${Number(item.sale_detail_id)}">Hapus</button>
                     </div>
                 </div>
-            </div>
-        `).join('');
+            `;
+
+        return `
+            <article class="sd-item">
+                <div class="sd-row-head">
+                    <div>
+                        <strong>${esc(item.product_name)}</strong>
+                        <p>Kode: ${esc(item.product_code)} · Satuan: ${esc(item.unit || 'pcs')}</p>
+                        <p>Jumlah: ${Number(item.quantity)}</p>
+                        <p>Harga jual: ${money(item.selling_price)}</p>
+                    </div>
+                    <strong>Subtotal: ${money(item.subtotal)}</strong>
+                </div>
+                ${actions}
+            </article>
+        `;
+    }
+
+    function renderItems() {
+        jq('#sdItems').datalist('loadData', {
+            total: items.length,
+            rows: items
+        });
+        itemBox.style.display = items.length ? 'block' : 'none';
+        showState(
+            'sdItemsState',
+            items.length ? '' : 'Belum ada barang pada transaksi ini.',
+            false
+        );
 
         setLocked(isPaid());
     }
 
-    function updateSummary() {
-        const subtotal = items.reduce((sum, item) => sum + Number(item.subtotal || 0), 0);
-        const discount = Math.max(0, Number(discountInput.value || 0));
-        const grandTotal = Math.max(0, subtotal - discount);
-        const paid = Math.max(0, Number(paidInput.value || 0));
-        const change = Math.max(0, paid - grandTotal);
+    function updateSummary(preview = true) {
+        const subtotal = preview
+            ? items.reduce((sum, item) => sum + Number(item.subtotal || 0), 0)
+            : Number(sale && sale.total_amount || 0);
+        const discount = preview
+            ? Math.max(0, numberBoxValue('sdDiscount'))
+            : Number(sale && sale.discount || 0);
+        const grandTotal = preview
+            ? Math.max(0, subtotal - discount)
+            : Number(sale && sale.grand_total || 0);
+        const paid = preview
+            ? Math.max(0, numberBoxValue('sdPaid'))
+            : Number(sale && sale.paid_amount || 0);
+        const change = preview
+            ? Math.max(0, paid - grandTotal)
+            : Number(sale && sale.change_amount || 0);
 
         root.querySelector('#sdSubtotal').textContent = money(subtotal);
         root.querySelector('#sdGrandTotal').textContent = money(grandTotal);
@@ -292,16 +376,18 @@
 
     root.querySelector('#sdAddForm').addEventListener('submit', async function (event) {
         event.preventDefault();
+        if (addingProduct || !sale || isPaid()) return;
 
-        const productId = Number(productSelect.value);
-        const quantity = Number(quantityInput.value);
+        const productId = Number(jq('#sdProduct').combobox('getValue'));
+        const quantity = numberBoxValue('sdQuantity');
 
         if (!productId || !Number.isInteger(quantity) || quantity <= 0) {
-            addMessage.textContent = 'Pilih produk dan masukkan jumlah yang benar.';
+            showState('sdAddMessage', 'Pilih produk dan masukkan jumlah yang benar.', true);
             return;
         }
 
         const button = root.querySelector('#sdAddButton');
+        addingProduct = true;
         button.disabled = true;
         button.textContent = 'Menambahkan...';
 
@@ -314,24 +400,30 @@
                     quantity:quantity
                 })
             });
-            addMessage.textContent = result.message;
-            quantityInput.value = 1;
+            showState('sdAddMessage', result.message, false);
+            jq('#sdProduct').combobox('setValue', '');
+            jq('#sdQuantity').numberbox('setValue', 1);
             await loadSale();
-            await loadProducts();
+            if (!isPaid()) await loadProducts();
         } catch (error) {
-            addMessage.textContent = error.message;
+            showState('sdAddMessage', error.message, true);
+            console.error(error);
         } finally {
-            button.disabled = false;
+            addingProduct = false;
             button.textContent = '+ Tambahkan ke Keranjang';
+            setLocked(isPaid());
         }
     });
 
-    itemBox.addEventListener('click', async function (event) {
+    root.addEventListener('click', async function (event) {
         const button = event.target.closest('button[data-action]');
-        if (!button) return;
+        if (!button || !root.contains(button)) return;
 
         const detailId = Number(button.dataset.id);
         const action = button.dataset.action;
+        if (busyDetails.has(detailId) || !sale || isPaid()) return;
+        busyDetails.add(detailId);
+        button.disabled = true;
 
         try {
             if (action === 'update') {
@@ -339,7 +431,7 @@
                 const quantity = Number(input.value);
 
                 if (!Number.isInteger(quantity) || quantity <= 0) {
-                    alert('Jumlah harus lebih dari 0.');
+                    showState('sdAddMessage', 'Jumlah harus berupa bilangan bulat lebih dari 0.', true);
                     return;
                 }
 
@@ -350,7 +442,7 @@
                         quantity:quantity
                     })
                 });
-                addMessage.textContent = result.message;
+                showState('sdAddMessage', result.message, false);
             }
 
             if (action === 'delete') {
@@ -360,42 +452,61 @@
                     method:'POST',
                     body:JSON.stringify({sale_detail_id:detailId})
                 });
-                addMessage.textContent = result.message;
+                showState('sdAddMessage', result.message, false);
             }
 
             await loadSale();
-            await loadProducts();
+            if (!isPaid()) await loadProducts();
         } catch (error) {
-            addMessage.textContent = error.message;
+            showState('sdAddMessage', error.message, true);
+            console.error(error);
+        } finally {
+            busyDetails.delete(detailId);
+            setLocked(isPaid());
         }
     });
 
-    discountInput.addEventListener('input', updateSummary);
-    paidInput.addEventListener('input', updateSummary);
+    root.addEventListener('input', function (event) {
+        const target = event.target;
+        if (target === jq('#sdDiscount').numberbox('textbox')[0] ||
+            target === jq('#sdPaid').numberbox('textbox')[0]) {
+            updateSummary(true);
+        }
+    });
 
     root.querySelector('#sdCheckout').addEventListener('click', async function () {
+        if (!sale || isPaid() || checkoutInProgress) return;
         if (!items.length) {
-            checkoutMessage.textContent = 'Keranjang masih kosong.';
+            showState('sdCheckoutMessage', 'Keranjang masih kosong.', true);
             return;
         }
 
         const subtotal = items.reduce((sum, item) => sum + Number(item.subtotal || 0), 0);
-        const discount = Number(discountInput.value || 0);
-        const paid = Number(paidInput.value || 0);
+        const discount = numberBoxValue('sdDiscount');
+        const paid = numberBoxValue('sdPaid');
         const total = subtotal - discount;
 
-        if (discount < 0 || discount > subtotal) {
-            checkoutMessage.textContent = 'Diskon tidak boleh melebihi subtotal.';
+        if (!Number.isFinite(discount) || discount < 0 || discount > subtotal) {
+            showState('sdCheckoutMessage', 'Diskon tidak boleh melebihi subtotal.', true);
+            return;
+        }
+        if (total <= 0) {
+            showState('sdCheckoutMessage', 'Total pembayaran harus lebih dari Rp0.', true);
+            return;
+        }
+        if (!Number.isFinite(paid) || paid < 0) {
+            showState('sdCheckoutMessage', 'Jumlah uang diterima tidak valid.', true);
             return;
         }
         if (paid < total) {
-            checkoutMessage.textContent = 'Uang diterima masih kurang dari total pembayaran.';
+            showState('sdCheckoutMessage', 'Uang diterima masih kurang dari total pembayaran.', true);
             return;
         }
 
         if (!confirm('Selesaikan pembayaran sebesar ' + money(total) + '?')) return;
 
         const button = root.querySelector('#sdCheckout');
+        checkoutInProgress = true;
         button.disabled = true;
         button.textContent = 'Memproses pembayaran...';
 
@@ -409,16 +520,19 @@
                 })
             });
 
-            checkoutMessage.textContent =
+            showState('sdCheckoutMessage',
                 result.message + ' Kembalian: ' +
-                money(result.data.change_amount);
+                money(result.data.change_amount),
+                false
+            );
 
             await loadSale();
-            await loadProducts();
         } catch (error) {
-            checkoutMessage.textContent = error.message;
-            button.disabled = false;
-            button.textContent = 'Selesaikan Pembayaran';
+            showState('sdCheckoutMessage', error.message, true);
+            console.error(error);
+        } finally {
+            checkoutInProgress = false;
+            setLocked(isPaid());
         }
     });
 
@@ -426,13 +540,94 @@
         window.location.href = 'index.php?page=sales';
     });
 
+    root.querySelector('#sdRefresh').addEventListener('click', loadPage);
+
+    async function loadPage() {
+        showState('sdPageState', 'Memuat transaksi...', false);
+        try {
+            await loadSale();
+            showState('sdPageState', 'Detail transaksi berhasil dimuat.', false);
+            if (!isPaid()) {
+                try {
+                    await loadProducts();
+                } catch (error) {
+                    jq('#sdProduct').combobox('loadData', []);
+                    showState('sdAddMessage', error.message, true);
+                    console.error(error);
+                }
+            }
+        } catch (error) {
+            sale = null;
+            items = [];
+            root.querySelector('#sdInvoice').textContent =
+                'Transaksi tidak ditemukan atau gagal dimuat.';
+            root.querySelector('#sdStatus').textContent = '';
+            renderItems();
+            setLocked(true);
+            showState('sdPageState', error.message, true);
+            console.error(error);
+        }
+    }
+
     async function init() {
         try {
-            await loadProducts();
-            await loadSale();
+            if (!jq || !jq.fn.datalist || !jq.fn.combobox ||
+                !jq.fn.numberbox || !jq.fn.linkbutton) {
+                throw new Error('Komponen jQuery EasyUI Mobile tidak tersedia.');
+            }
+
+            jq('#sdProduct').combobox({
+                valueField: 'product_id',
+                textField: 'product_label',
+                editable: false,
+                panelHeight: 'auto',
+                width: '100%'
+            });
+
+            jq('#sdQuantity').numberbox({
+                min: 1,
+                precision: 0,
+                width: '100%'
+            });
+
+            jq('#sdDiscount').numberbox({
+                min: 0,
+                precision: 2,
+                groupSeparator: ',',
+                width: '100%'
+            });
+
+            jq('#sdPaid').numberbox({
+                min: 0,
+                precision: 2,
+                groupSeparator: ',',
+                width: '100%'
+            });
+
+            jq('#sdItems').datalist({
+                width: '100%',
+                height: 'auto',
+                border: false,
+                lines: true,
+                singleSelect: true,
+                valueField: 'sale_detail_id',
+                textField: 'product_name',
+                textFormatter: renderDetailCard
+            });
+
+            jq('#sdBack').linkbutton();
+            jq('#sdRefresh').linkbutton();
+            await loadPage();
         } catch (error) {
-            itemBox.textContent = error.message;
-            root.querySelector('#sdInvoice').textContent = 'Transaksi gagal dimuat.';
+            sale = null;
+            items = [];
+            itemBox.textContent = '';
+            itemBox.style.display = 'none';
+            root.querySelector('#sdAddCard').hidden = true;
+            root.querySelector('#sdInvoice').textContent =
+                'Transaksi tidak ditemukan atau gagal dimuat.';
+            showState('sdPageState', error.message, true);
+            console.error(error);
         }
     }
 
