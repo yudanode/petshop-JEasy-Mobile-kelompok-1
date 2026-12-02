@@ -3,20 +3,19 @@
     if (!root || root.dataset.initialized === '1') return;
     root.dataset.initialized = '1';
 
+    const jq = window.jQuery;
     const api = 'api/stock/';
     const form = root.querySelector('#stockForm');
-    const productSelect = root.querySelector('#smProduct');
-    const typeSelect = root.querySelector('#smType');
-    const quantityInput = root.querySelector('#smQuantity');
     const quantityHint = root.querySelector('#smQuantityHint');
     const formMessage = root.querySelector('#smFormMessage');
-    const purchaseSelect = root.querySelector('#smPurchase');
     const purchaseMessage = root.querySelector('#smPurchaseMessage');
     const rows = root.querySelector('#smRows');
     const mobileRows = root.querySelector('#smMobileRows');
     const status = root.querySelector('#smStatus');
-    const searchInput = root.querySelector('#smSearch');
-    const filterType = root.querySelector('#smFilterType');
+    const inventoryStatus = root.querySelector('#smInventoryStatus');
+    const inventoryList = root.querySelector('#smInventoryList');
+    let inventory = [];
+    let inventoryLoaded = false;
 
     function esc(value) {
         return String(value ?? '').replace(/[&<>"']/g, c => ({
@@ -37,6 +36,16 @@
 
     function typeClass(type) {
         return ({IN:'in', OUT:'out', ADJUSTMENT:'adjustment'})[type] || '';
+    }
+
+    function comboValue(id) {
+        return String(jq('#' + id).combobox('getValue') || '');
+    }
+
+    function textboxValue(id) {
+        const input = jq('#' + id).textbox('textbox');
+        if (input.hasClass('textbox-prompt')) return '';
+        return String(input.val() || '');
     }
 
     async function request(url, options = {}) {
@@ -70,15 +79,12 @@
         const result = await request(api + 'options.php');
         const products = result.data.products || [];
 
-        productSelect.innerHTML = '<option value="">-- Pilih produk --</option>';
-        products.forEach(product => {
-            const option = document.createElement('option');
-            option.value = product.product_id;
-            option.textContent =
-                product.product_code + ' — ' + product.product_name +
-                ' (stok: ' + product.stock + ' ' + (product.unit || 'pcs') + ')';
-            productSelect.appendChild(option);
-        });
+        jq('#smProduct').combobox('loadData', products.map(product => ({
+            product_id: String(product.product_id),
+            product_label: product.product_code + ' — ' + product.product_name +
+                ' (stok: ' + product.stock + ' ' + (product.unit || 'pcs') + ')'
+        })));
+        jq('#smProduct').combobox('clear');
 
         await loadPurchaseOptions();
     }
@@ -87,19 +93,112 @@
         const result = await request(api + 'purchase-options.php');
         const purchases = result.data || [];
 
-        purchaseSelect.innerHTML = '<option value="">-- Pilih pembelian --</option>';
+        jq('#smPurchase').combobox('loadData', purchases.map(purchase => ({
+            purchase_id: String(purchase.purchase_id),
+            purchase_label: purchase.purchase_number + ' — ' +
+                purchase.supplier_name + ' (' + purchase.item_count + ' baris barang)'
+        })));
+        jq('#smPurchase').combobox('clear');
+        showMessage(
+            purchaseMessage,
+            purchases.length ? '' : 'Tidak ada pembelian yang menunggu dicatat.'
+        );
+    }
 
-        purchases.forEach(purchase => {
-            const option = document.createElement('option');
-            option.value = purchase.purchase_id;
-            option.textContent =
-                purchase.purchase_number + ' — ' + purchase.supplier_name +
-                ' (' + purchase.item_count + ' baris barang)';
-            purchaseSelect.appendChild(option);
+    function availability(product) {
+        const stock = Number(product.stock);
+        const minimum = Number(product.minimum_stock);
+
+        if (stock <= 0) return {key:'out', label:'Habis'};
+        if (stock <= minimum) return {key:'low', label:'Menipis'};
+        return {key:'available', label:'Tersedia'};
+    }
+
+    function updateInventorySummary() {
+        const low = inventory.filter(product => availability(product).key === 'low').length;
+        const out = inventory.filter(product => availability(product).key === 'out').length;
+        const units = inventory.reduce((sum, product) => sum + Number(product.stock || 0), 0);
+
+        root.querySelector('#smTotalProducts').textContent = inventory.length;
+        root.querySelector('#smStockUnits').textContent = units;
+        root.querySelector('#smLowStock').textContent = low;
+        root.querySelector('#smOutOfStock').textContent = out;
+    }
+
+    function renderInventory() {
+        const keyword = textboxValue('smInventorySearch')
+            .trim()
+            .toLocaleLowerCase('id-ID');
+        const categoryId = comboValue('smInventoryCategory');
+        const stockFilter = comboValue('smInventoryFilter');
+
+        const filtered = inventory.filter(product => {
+            const matchesKeyword =
+                String(product.product_name || '').toLocaleLowerCase('id-ID').includes(keyword) ||
+                String(product.product_code || '').toLocaleLowerCase('id-ID').includes(keyword);
+            const matchesCategory = !categoryId ||
+                String(product.category_id) === categoryId;
+            const matchesStock = !stockFilter ||
+                availability(product).key === stockFilter;
+
+            return matchesKeyword && matchesCategory && matchesStock;
         });
 
-        if (!purchases.length) {
-            purchaseSelect.innerHTML = '<option value="">Tidak ada pembelian yang menunggu dicatat</option>';
+        inventoryList.classList.remove('stock-list-error');
+        jq('#smInventoryList').datalist('loadData', {
+            total: filtered.length,
+            rows: filtered
+        });
+
+        if (!inventory.length) {
+            inventoryStatus.textContent = 'Belum ada data produk.';
+        } else if (!filtered.length) {
+            inventoryStatus.textContent = 'Produk tidak ditemukan untuk filter ini.';
+        } else {
+            inventoryStatus.textContent =
+                filtered.length + ' dari ' + inventory.length + ' produk ditampilkan.';
+        }
+    }
+
+    async function loadInventory() {
+        inventoryStatus.textContent = 'Memuat daftar stok...';
+        inventoryStatus.classList.remove('offline');
+
+        try {
+            const result = await request('api/products/index.php');
+            if (!Array.isArray(result.data)) {
+                throw new Error('Respons data stok tidak valid.');
+            }
+            inventory = result.data;
+            inventoryLoaded = true;
+            updateInventorySummary();
+
+            const selectedCategory = comboValue('smInventoryCategory');
+            const categories = new Map();
+            inventory.forEach(product => {
+                if (product.category_id && product.category_name) {
+                    categories.set(String(product.category_id), {
+                        category_id: String(product.category_id),
+                        category_name: product.category_name
+                    });
+                }
+            });
+
+            const categoryOptions = [
+                {category_id:'', category_name:'Semua kategori'},
+                ...Array.from(categories.values())
+            ];
+            jq('#smInventoryCategory').combobox('loadData', categoryOptions);
+            jq('#smInventoryCategory').combobox('setValue',
+                categories.has(selectedCategory) ? selectedCategory : '');
+            renderInventory();
+        } catch (error) {
+            inventoryStatus.textContent = inventoryLoaded
+                ? 'Gagal memperbarui stok. Data yang ditampilkan adalah hasil pemuatan terakhir. ' +
+                    error.message
+                : 'Data stok tidak tersedia. ' + error.message;
+            inventoryStatus.classList.add('offline');
+            console.error(error);
         }
     }
 
@@ -108,8 +207,10 @@
         status.classList.remove('offline');
 
         const params = new URLSearchParams();
-        if (searchInput.value.trim()) params.set('q', searchInput.value.trim());
-        if (filterType.value) params.set('type', filterType.value);
+        const keyword = textboxValue('smSearch').trim();
+        const movementType = comboValue('smFilterType');
+        if (keyword) params.set('q', keyword);
+        if (movementType) params.set('type', movementType);
 
         try {
             const result = await request(api + 'index.php?' + params.toString());
@@ -164,35 +265,37 @@
     }
 
     function updateQuantityHint() {
-        const type = typeSelect.value;
+        const type = comboValue('smType');
+        const currentQuantity = Number(jq('#smQuantity').numberbox('getValue'));
 
         if (type === 'IN') {
-            quantityInput.min = '1';
-            quantityInput.value = quantityInput.value && Number(quantityInput.value) > 0 ? quantityInput.value : '1';
+            if (!Number.isInteger(currentQuantity) || currentQuantity <= 0) {
+                jq('#smQuantity').numberbox('setValue', 1);
+            }
             quantityHint.textContent = 'Masukkan jumlah barang yang bertambah. Gunakan angka positif.';
         } else if (type === 'OUT') {
-            quantityInput.min = '1';
-            quantityInput.value = quantityInput.value && Number(quantityInput.value) > 0 ? quantityInput.value : '1';
+            if (!Number.isInteger(currentQuantity) || currentQuantity <= 0) {
+                jq('#smQuantity').numberbox('setValue', 1);
+            }
             quantityHint.textContent = 'Masukkan jumlah barang yang keluar. Sistem akan menolak jika stok tidak cukup.';
         } else {
-            quantityInput.removeAttribute('min');
-            quantityInput.value = '1';
+            if (!Number.isInteger(currentQuantity) || currentQuantity === 0) {
+                jq('#smQuantity').numberbox('setValue', 1);
+            }
             quantityHint.textContent = 'Masukkan angka positif untuk menambah stok atau angka negatif untuk mengurangi stok. Contoh: -2.';
         }
     }
-
-    typeSelect.addEventListener('change', updateQuantityHint);
 
     form.addEventListener('submit', async function (event) {
         event.preventDefault();
         showMessage(formMessage, '');
 
         const payload = {
-            product_id: Number(productSelect.value),
-            movement_type: typeSelect.value,
-            quantity: Number(quantityInput.value),
-            reference_code: root.querySelector('#smReference').value.trim(),
-            notes: root.querySelector('#smNotes').value.trim()
+            product_id: Number(comboValue('smProduct')),
+            movement_type: comboValue('smType'),
+            quantity: Number(jq('#smQuantity').numberbox('getValue')),
+            reference_code: textboxValue('smReference').trim(),
+            notes: textboxValue('smNotes').trim()
         };
 
         if (!payload.product_id || !Number.isInteger(payload.quantity) || payload.quantity === 0) {
@@ -222,9 +325,14 @@
             );
 
             form.reset();
-            typeSelect.value = 'IN';
+            jq('#smProduct').combobox('clear');
+            jq('#smType').combobox('setValue', 'IN');
+            jq('#smQuantity').numberbox('setValue', 1);
+            jq('#smReference').textbox('clear');
+            jq('#smNotes').textbox('clear');
             updateQuantityHint();
             await loadOptions();
+            await loadInventory();
             await loadMovements();
         } catch (error) {
             showMessage(formMessage, error.message, true);
@@ -237,7 +345,7 @@
     root.querySelector('#smReceive').addEventListener('click', async function () {
         showMessage(purchaseMessage, '');
 
-        const purchaseId = Number(purchaseSelect.value);
+        const purchaseId = Number(comboValue('smPurchase'));
         if (!purchaseId) {
             showMessage(purchaseMessage, 'Pilih transaksi pembelian terlebih dahulu.', true);
             return;
@@ -261,6 +369,7 @@
 
             await loadPurchaseOptions();
             await loadOptions();
+            await loadInventory();
             await loadMovements();
         } catch (error) {
             showMessage(purchaseMessage, error.message, true);
@@ -270,11 +379,31 @@
         }
     });
 
-    root.querySelector('#smRefresh').addEventListener('click', loadMovements);
-    filterType.addEventListener('change', loadMovements);
+    async function refreshAll() {
+        await Promise.all([
+            loadInventory(),
+            loadMovements(),
+            loadOptions().catch(error => {
+                showMessage(formMessage, error.message, true);
+            })
+        ]);
+    }
+
+    root.querySelector('#smRefresh').addEventListener('click', refreshAll);
 
     let searchTimer = null;
-    searchInput.addEventListener('input', function () {
+    root.addEventListener('input', function (event) {
+        const target = event.target;
+        if (!target.matches('.textbox-text')) return;
+
+        const filterGroup = target.closest('.stock-filters');
+        if (!filterGroup) return;
+
+        if (filterGroup.classList.contains('stock-inventory-filters')) {
+            renderInventory();
+            return;
+        }
+
         clearTimeout(searchTimer);
         searchTimer = setTimeout(loadMovements, 250);
     });
@@ -284,11 +413,119 @@
         showMessage(formMessage, '');
     });
 
-    updateQuantityHint();
+    async function init() {
+        if (!jq || !jq.fn.datalist || !jq.fn.combobox ||
+            !jq.fn.textbox || !jq.fn.numberbox) {
+            throw new Error('Komponen jQuery EasyUI Mobile tidak tersedia.');
+        }
 
-    loadOptions().catch(error => {
+        jq.parser.parse(root);
+
+        jq('#smProduct').combobox({
+            valueField:'product_id',
+            textField:'product_label',
+            editable:false,
+            panelHeight:'auto',
+            width:'100%'
+        });
+        jq('#smType').combobox({
+            editable:false,
+            panelHeight:'auto',
+            width:'100%',
+            onChange:updateQuantityHint
+        });
+        jq('#smPurchase').combobox({
+            valueField:'purchase_id',
+            textField:'purchase_label',
+            editable:false,
+            panelHeight:'auto',
+            width:'100%'
+        });
+        jq('#smInventoryCategory').combobox({
+            valueField:'category_id',
+            textField:'category_name',
+            editable:false,
+            panelHeight:'auto',
+            width:'100%',
+            onChange:renderInventory
+        });
+        jq('#smInventoryFilter').combobox({
+            editable:false,
+            panelHeight:'auto',
+            width:'100%',
+            onChange:renderInventory
+        });
+        jq('#smFilterType').combobox({
+            editable:false,
+            panelHeight:'auto',
+            width:'100%',
+            onChange:loadMovements
+        });
+
+        jq('#smInventorySearch').textbox({
+            prompt:'Cari nama atau kode produk',
+            width:'100%'
+        });
+        jq('#smSearch').textbox({
+            prompt:'Cari produk, referensi, keterangan...',
+            width:'100%'
+        });
+        jq('#smQuantity').numberbox({precision:0,width:'100%'});
+        jq('#smReference').textbox({
+            prompt:'Contoh: MAN-001',
+            width:'100%'
+        });
+        jq('#smNotes').textbox({
+            prompt:'Contoh: Stok awal atau koreksi hasil pemeriksaan fisik.',
+            multiline:true,
+            width:'100%',
+            height:72
+        });
+
+        jq('#smInventoryList').datalist({
+            width:'100%',
+            height:'auto',
+            border:false,
+            lines:true,
+            singleSelect:true,
+            valueField:'product_id',
+            textField:'product_name',
+            textFormatter:function(value, product) {
+                const stock = Number(product.stock);
+                const minimum = Number(product.minimum_stock);
+                const state = availability(product);
+
+                return `
+                    <article class="stock-product-card">
+                        <div class="stock-product-card-top">
+                            <div>
+                                <strong>${esc(product.product_name)}</strong>
+                                <div class="meta">
+                                    Kode: ${esc(product.product_code)} ·
+                                    Kategori: ${esc(product.category_name || '-')}
+                                </div>
+                            </div>
+                            <span class="stock-availability ${state.key}">${state.label}</span>
+                        </div>
+                        <div class="stock-product-quantity">
+                            Stok ${stock} ${esc(product.unit || 'pcs')}
+                            <span class="meta">· Minimum ${minimum}</span>
+                        </div>
+                    </article>
+                `;
+            }
+        });
+
+        updateQuantityHint();
+        await refreshAll();
+    }
+
+    init().catch(error => {
+        inventoryStatus.textContent = error.message;
+        inventoryStatus.classList.add('offline');
         showMessage(formMessage, error.message, true);
+        status.textContent = error.message;
+        status.classList.add('offline');
+        console.error(error);
     });
-
-    loadMovements();
 })();

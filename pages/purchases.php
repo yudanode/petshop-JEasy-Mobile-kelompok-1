@@ -117,8 +117,9 @@
         }
 
         #purchaseModule .details-link {
-            display: inline-block;
-            min-height: 40px;
+            display: inline-flex;
+            min-height: 44px;
+            align-items: center;
             padding: 10px 12px;
             border-radius: 7px;
             background: #eaf2ed;
@@ -498,6 +499,12 @@
                 : 'Penerimaan stok sudah dicatat';
         }
 
+        function getPurchaseStatusText(status) {
+            if (status === 'cancelled') return 'Dibatalkan';
+            if (status === 'received') return 'Diterima';
+            return 'Menunggu penerimaan';
+        }
+
         function renderPurchases() {
             const keyword = getSearchKeyword();
             const filtered = purchases.filter(item =>
@@ -593,7 +600,7 @@
                     <p>Tanggal: ${escapeHTML(purchase.purchase_date)}</p>
                     <p>Operator: ${escapeHTML(purchase.operator_name)}</p>
                     <p>Total: <strong>${formatMoney(purchase.total_amount)}</strong></p>
-                    <p>Status transaksi (API): ${escapeHTML(purchase.status)}</p>
+                    <p>Status transaksi: ${escapeHTML(getPurchaseStatusText(purchase.status))}</p>
                     <p class="receipt-status">Penerimaan stok: ${
                         escapeHTML(getReceiptText(purchase, details))
                     }</p>

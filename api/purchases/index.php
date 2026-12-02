@@ -10,7 +10,16 @@ catalog_run('GET', function (PDO $pdo) {
             p.purchase_number,
             p.purchase_date,
             p.total_amount,
-            p.status,
+            CASE
+                WHEN p.status = 'cancelled' THEN 'cancelled'
+                WHEN EXISTS (
+                    SELECT 1
+                    FROM stock_movements sm
+                    WHERE sm.reference_code = p.purchase_number
+                      AND sm.movement_type = 'IN'
+                ) THEN 'received'
+                ELSE 'pending'
+            END AS status,
             s.supplier_name,
             u.name AS operator_name
         FROM purchases p

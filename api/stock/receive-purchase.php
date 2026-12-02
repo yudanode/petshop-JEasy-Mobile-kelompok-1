@@ -98,6 +98,13 @@ catalog_run('POST', function (PDO $pdo) use ($input) {
             $totalUnits += $quantity;
         }
 
+        $updatePurchase = $pdo->prepare("
+            UPDATE purchases
+            SET status = 'received'
+            WHERE purchase_id = ?
+        ");
+        $updatePurchase->execute([$purchaseId]);
+
         $pdo->commit();
 
         catalog_response(true, 'Penerimaan pembelian berhasil dicatat dan stok sudah ditambahkan.', [

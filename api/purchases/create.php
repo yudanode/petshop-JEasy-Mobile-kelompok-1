@@ -61,6 +61,7 @@ catalog_run('POST', function (PDO $pdo) use ($input) {
         return;
     }
 
+    // Kolom status tidak memiliki enum pending dan nullable; NULL berarti belum diterima.
     if ($purchaseDate !== '') {
 
         $date = DateTime::createFromFormat('Y-m-d', $purchaseDate);
@@ -80,7 +81,7 @@ catalog_run('POST', function (PDO $pdo) use ($input) {
                 total_amount,
                 status
             )
-            VALUES (?, ?, ?, ?, 0, 'received')
+            VALUES (?, ?, ?, ?, 0, NULL)
         ");
 
         $stmt->execute([
@@ -100,7 +101,7 @@ catalog_run('POST', function (PDO $pdo) use ($input) {
                 total_amount,
                 status
             )
-            VALUES (?, ?, ?, 0, 'received')
+            VALUES (?, ?, ?, 0, NULL)
         ");
 
         $stmt->execute([

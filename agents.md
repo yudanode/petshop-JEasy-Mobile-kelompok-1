@@ -227,14 +227,15 @@ lebih lama.**
 
 ### PWA dan HTTPS
 
--   PWA belum dikonfirmasi selesai.
--   Manifest, Service Worker, ikon, dan proses instalasi masih merupakan
-    tahap berikutnya.
--   HTTPS lokal belum dikonfirmasi selesai.
+-   HTTPS lokal melalui mkcert dan akses dari HP dikonfirmasi pengguna.
+    Kondisi sertifikat perangkat tidak diuji ulang pada setiap tugas.
+-   Manifest, Service Worker, ikon, dan halaman offline tersedia di
+    repository sebagai lapisan tambahan website.
+-   Worker terdaftar pada browser lokal dengan scope `/petshop/`.
+    Registrasi pada URL HTTPS dan perangkat Android tetap perlu diuji
+    langsung dari perangkat.
 -   Service Worker memerlukan secure context. HTTP melalui IP LAN biasa
     tidak memenuhi syarat.
--   Periksa konfigurasi Laragon sebelum memilih Laragon SSL atau mkcert.
-    Pilih satu cara yang paling sederhana.
 -   Jika menggunakan mkcert, CA lokal perlu dipercaya oleh HP. Jangan
     pernah membagikan `rootCA-key.pem`.
 -   PWA tetap membutuhkan laptop server dan jaringan lokal untuk operasi
@@ -310,7 +311,7 @@ aktual pada database/repository adalah sumber kebenaran.
 
 ## 9. Aturan PWA
 
-File yang direncanakan setelah tahap PWA dimulai:
+File PWA:
 
 ``` text
 petshop/
@@ -322,15 +323,18 @@ petshop/
     └── icon-512.png
 ```
 
-Ketentuan: - Manifest mendefinisikan nama, short name, start URL,
-display `standalone`, theme color, dan ikon. - Cache Service Worker
-dibatasi pada aset statis yang aman. - Jangan cache POST request,
-transaksi, response API dinamis, atau data sensitif secara
-sembarangan. - Jangan membuat CRUD offline palsu. - Jika server tidak
-tersedia, tampilkan status bahwa server lokal tidak dapat dijangkau. -
-Jangan menyimpan kredensial database di frontend. - Uji HTTPS dan
-kepercayaan sertifikat dari setiap HP. - Operasi database membutuhkan
-laptop server aktif dan jaringan lokal.
+Manifest menggunakan `start_url` dan `scope` `/petshop/`, tampilan
+`standalone`, warna tema hijau Pet Shop, dan ikon PNG 192x192 serta
+512x512. Service Worker hanya menyimpan daftar aset statis yang
+diizinkan; halaman PHP dan API tidak disimpan, dan request API maupun
+mutasi diteruskan ke jaringan. Cache memiliki versi dan cache lama
+dihapus saat worker aktif. Halaman offline hanya memberi informasi
+koneksi dan tombol coba lagi.
+
+Jangan membuat antrean atau CRUD offline. Operasi database tetap
+membutuhkan laptop server dan jaringan lokal. Instalasi dan tampilan
+standalone wajib diuji dari Chrome Android; jangan menyatakan
+pengujiannya berhasil sebelum dilakukan.
 
 ## 10. Kolaborasi GitHub --- tujuh anggota
 

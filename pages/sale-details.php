@@ -249,6 +249,28 @@
     root.querySelector('#sdRefresh').addEventListener('click', loadPage);
 
     async function loadPage() {
+        if (!Number.isInteger(saleId) || saleId <= 0) {
+            sale = null;
+            items = [];
+            itemBox.textContent = '';
+            itemHost.style.display = 'none';
+            root.querySelector('#sdInvoice').textContent =
+                'Belum ada transaksi yang dipilih.';
+            root.querySelector('#sdStatus').textContent = '';
+            renderSummary();
+            showState(
+                'sdItemsState',
+                'Pilih transaksi melalui menu Kasir untuk melihat rincian barang.',
+                false
+            );
+            showState(
+                'sdPageState',
+                'Pilih transaksi melalui Kasir. Tautan detail hanya tersedia pada transaksi dengan ID valid.',
+                false
+            );
+            return;
+        }
+
         showState('sdPageState', 'Memuat transaksi...', false);
         try {
             await loadSale();

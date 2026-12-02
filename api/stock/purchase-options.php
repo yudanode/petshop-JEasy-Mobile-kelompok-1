@@ -12,7 +12,7 @@ catalog_run('GET', function (PDO $pdo) {
         FROM purchases p
         INNER JOIN suppliers s ON s.supplier_id = p.supplier_id
         INNER JOIN purchase_details pd ON pd.purchase_id = p.purchase_id
-        WHERE p.status <> 'cancelled'
+        WHERE COALESCE(p.status, 'received') <> 'cancelled'
           AND NOT EXISTS (
               SELECT 1
               FROM stock_movements sm

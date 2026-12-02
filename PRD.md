@@ -53,7 +53,7 @@ diinstal sebagai PWA.
 3.  Menggunakan satu laptop sebagai server dan satu database bersama
     untuk semua perangkat.
 4.  Menggunakan komponen JEasyUI Mobile secara nyata.
-5.  Menyediakan PWA yang dapat diinstal setelah HTTPS lokal siap.
+5.  Menyediakan PWA yang dapat diinstal melalui HTTPS lokal.
 6.  Menjaga implementasi tetap mudah dipahami dan tidak overengineering.
 
 ## 4. Batasan ruang lingkup
@@ -67,7 +67,7 @@ diinstal sebagai PWA.
     Pembelian, Pelanggan, Penjualan/Kasir, Detail Penjualan, Stok, dan
     Laporan sesuai implementasi aktual.
 -   Antarmuka mobile berbasis jQuery EasyUI Mobile.
--   PWA yang dapat diinstal setelah HTTPS lokal dikonfigurasi.
+-   PWA yang dapat diinstal melalui HTTPS lokal.
 -   Kolaborasi kode melalui GitHub untuk tujuh anggota.
 
 ### Tidak termasuk kecuali diminta kemudian
@@ -342,11 +342,13 @@ petshop/
 
 -   Service Worker membutuhkan secure context.
 -   HTTP melalui IP LAN biasa bukan secure context.
--   Siapkan HTTPS lokal melalui Laragon SSL atau mkcert setelah
-    memeriksa konfigurasi.
--   HP harus mempercayai sertifikat/CA lokal yang dipakai.
--   Jangan cache POST, transaksi, API dinamis, atau data sensitif secara
-    sembarangan.
+-   HTTPS lokal melalui mkcert dan akses HP dikonfirmasi pengguna.
+-   HP yang akan mengakses aplikasi harus mempercayai sertifikat/CA
+    lokal yang dipakai.
+-   Service Worker hanya cache aset statis allowlist; halaman PHP dan
+    response API tidak disimpan.
+-   Request API dan mutasi POST, PUT, PATCH, DELETE diteruskan ke
+    jaringan tanpa cache service worker.
 -   Jangan menjanjikan CRUD offline. Database tetap berada di laptop
     server dan membutuhkan server serta jaringan lokal aktif.
 
@@ -402,16 +404,16 @@ mengarang nilainya.
 
   Modul Produk + CRUD                 Berhasil
 
-  Integrasi JEasyUI Mobile modul      Perlu dilanjutkan dan diverifikasi
-  lainnya                             
+  Seluruh 11 modul                    Selesai menurut konfirmasi pengguna
 
-  HTTPS lokal                         Belum dikonfirmasi selesai
+  HTTPS lokal                         Berhasil menurut konfirmasi pengguna
 
-  Manifest PWA                        Belum dikonfirmasi dibuat
+  Manifest dan ikon PWA               Dibuat; validitas file diperiksa
 
-  Service Worker                      Belum dikonfirmasi dibuat
+  Service Worker                      Terdaftar dan fallback diuji di browser
+                                      lokal; Android belum diuji
 
-  Instalasi PWA                       Belum dikonfirmasi berhasil
+  Instalasi PWA                       Belum diuji langsung di Android
   -----------------------------------------------------------------------
 
 ## 13. Roadmap pengerjaan
@@ -444,19 +446,16 @@ status kode aktual sebelum mulai.
 
 ### Tahap C --- HTTPS lokal
 
--   Periksa opsi SSL Laragon.
--   Pilih Laragon SSL atau mkcert.
--   Konfigurasi Apache.
--   Pasang kepercayaan CA pada HP bila diperlukan.
--   Uji HTTPS dari HP.
+-   HTTPS lokal melalui mkcert dan kepercayaan CA pada HP dikonfirmasi
+    pengguna.
 
 ### Tahap D --- PWA
 
--   Buat manifest dan ikon.
--   Buat Service Worker dengan cache aman.
--   Buat fallback offline.
--   Uji instalasi.
--   Uji mode standalone dan operasi CRUD melalui server LAN.
+-   Manifest, ikon, Service Worker, dan fallback offline tersedia.
+-   Validasi file, registrasi worker, route modul, dan fallback offline
+    diuji pada browser lokal.
+-   Pengujian instalasi, mode standalone, dan CRUD dari Android masih
+    perlu dilakukan langsung pada perangkat.
 
 ## 14. Acceptance criteria
 
@@ -473,7 +472,8 @@ status kode aktual sebelum mulai.
 -   [x] NavPanel dan navigasi panel diuji di laptop dan HP.
 -   [x] Navigasi awal aplikasi utama berhasil.
 -   [x] Modul Produk menggunakan komponen EasyUI dan CRUD berjalan.
--   [ ] Modul lain menggunakan komponen mobile sesuai kebutuhan.
+-   [x] Seluruh 11 modul selesai (konfirmasi pengguna; tidak diuji ulang
+    dalam tahap PWA ini).
 -   [ ] Seluruh modul nyaman digunakan di HP.
 
 ### CRUD dan alur bisnis
@@ -487,14 +487,16 @@ status kode aktual sebelum mulai.
 
 ### PWA
 
--   [ ] HTTPS lokal berhasil dari HP.
--   [ ] Manifest valid.
--   [ ] Ikon PWA tersedia.
--   [ ] Service Worker terdaftar.
+-   [x] HTTPS lokal berhasil dari HP (konfirmasi pengguna).
+-   [x] Manifest valid secara JSON.
+-   [x] Ikon PNG 192x192 dan 512x512 tersedia.
+-   [x] Service Worker terdaftar pada browser lokal.
+-   [ ] Request API dan transaksi terverifikasi mencapai jaringan.
+-   [x] Fallback offline diuji pada browser lokal.
 -   [ ] PWA dapat diinstal.
 -   [ ] PWA terbuka dalam mode standalone.
--   [ ] Status server lokal ditangani.
 -   [ ] CRUD berjalan saat laptop server dan jaringan lokal aktif.
+-   [ ] Data terbaru terbaca setelah jaringan tersambung kembali.
 
 ## 15. Risiko dan mitigasi
 

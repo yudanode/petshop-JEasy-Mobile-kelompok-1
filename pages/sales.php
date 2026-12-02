@@ -209,6 +209,15 @@
             margin-top: 9px;
         }
 
+        #salesModule .sm-sale-detail {
+            display: flex;
+            min-height: 44px;
+            align-items: center;
+            justify-content: center;
+            border-radius: 7px;
+            text-decoration: none;
+        }
+
         #salesModule .sm-cart-item {
             padding: 12px 0;
             border-bottom: 1px solid #e8eee9;
@@ -710,6 +719,13 @@
 
     function renderSaleCard(value, sale) {
         const paid = isPaid(sale);
+        const saleId = Number(sale.sale_id);
+        const detailLink = Number.isSafeInteger(saleId) && saleId > 0
+            ? `<a class="sm-secondary sm-sale-action sm-sale-detail"
+                href="index.php?page=sale-details&amp;sale_id=${saleId}">
+                Lihat detail penjualan
+            </a>`
+            : '<p class="sm-state error">ID transaksi tidak valid; detail tidak tersedia.</p>';
         return `
             <article class="sm-sale-card">
                 <strong>${esc(sale.invoice_number)}</strong>
@@ -723,6 +739,7 @@
                     data-id="${Number(sale.sale_id)}">
                     ${paid ? 'Lihat Transaksi' : 'Lanjutkan Transaksi'}
                 </button>
+                ${detailLink}
             </article>
         `;
     }

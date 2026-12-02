@@ -28,8 +28,11 @@ $pageFile = __DIR__ . '/pages/' . $page . '.php';
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#245c4a">
 
     <title>Pet Shop | <?= htmlspecialchars($pages[$page]) ?></title>
+
+    <link rel="manifest" href="/petshop/manifest.json">
 
     <!-- CSS -->
     <link rel="stylesheet" href="assets/jeasyui/themes/default/easyui.css">
@@ -204,6 +207,17 @@ $pageFile = __DIR__ . '/pages/' . $page . '.php';
 
     <!-- APP JAVASCRIPT -->
     <script src="assets/js/app.js"></script>
+    <script>
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', function () {
+                navigator.serviceWorker.register('/petshop/service-worker.js', {
+                    scope: '/petshop/'
+                }).catch(function (error) {
+                    console.error('Registrasi Service Worker gagal:', error);
+                });
+            });
+        }
+    </script>
 
 </body>
 

@@ -70,7 +70,10 @@
 
         <h3>Produk Paling Banyak Terjual</h3>
 
-        <table id="reportTopProducts"></table>
+        <div id="reportTopProducts" class="report-list"></div>
+        <p id="reportTopProductsEmpty" class="report-empty" role="status" hidden>
+            Belum ada produk terjual pada periode ini.
+        </p>
 
     </div>
 
@@ -79,7 +82,10 @@
 
         <h3>Riwayat Penjualan</h3>
 
-        <table id="reportSalesGrid"></table>
+        <div id="reportSalesGrid" class="report-list"></div>
+        <p id="reportSalesEmpty" class="report-empty" role="status" hidden>
+            Belum ada penjualan lunas pada periode ini.
+        </p>
 
     </div>
 
@@ -88,7 +94,10 @@
 
         <h3>Riwayat Pembelian</h3>
 
-        <table id="reportPurchasesGrid"></table>
+        <div id="reportPurchasesGrid" class="report-list"></div>
+        <p id="reportPurchasesEmpty" class="report-empty" role="status" hidden>
+            Belum ada pembelian diterima pada periode ini.
+        </p>
 
     </div>
 
@@ -135,6 +144,7 @@
     }
 
     .report-filter button {
+        min-height: 44px;
         padding: 11px 16px;
         background: #205b49;
         color: white;
@@ -147,6 +157,74 @@
         color: #205b49;
         font-size: 14px;
         margin-bottom: 15px;
+    }
+
+    .report-list {
+        width: 100%;
+        max-width: 100%;
+        border: 1px solid #e0e8e2;
+        border-radius: 12px;
+        background: #fff;
+        overflow: hidden;
+    }
+
+    .report-list .datagrid-wrap,
+    .report-list .datagrid-view,
+    .report-list .datagrid-body {
+        width: 100% !important;
+        height: auto !important;
+        border: 0 !important;
+    }
+
+    .report-list .datagrid-row {
+        height: auto !important;
+    }
+
+    .report-list .datagrid-cell {
+        height: auto !important;
+        padding: 0 !important;
+        line-height: 1.45;
+        white-space: normal !important;
+    }
+
+    .report-list-item {
+        display: flex;
+        min-width: 0;
+        flex-direction: column;
+        gap: 6px;
+        padding: 13px;
+        color: #34483d;
+        overflow-wrap: anywhere;
+    }
+
+    .report-list-item strong {
+        color: #244b3d;
+        font-size: 14px;
+    }
+
+    .report-list-item span {
+        color: #65766d;
+        font-size: 13px;
+    }
+
+    .report-list-item .report-list-total {
+        color: #245c4a;
+        font-weight: 700;
+    }
+
+    .report-empty {
+        margin: 0;
+        padding: 18px 12px;
+        border: 1px solid #e0e8e2;
+        border-radius: 12px;
+        background: #fff;
+        color: #718078;
+        font-size: 13px;
+        text-align: center;
+    }
+
+    .report-empty[hidden] {
+        display: none !important;
     }
 
     .report-cards {
@@ -205,6 +283,10 @@
             box-sizing: border-box;
         }
 
+        .report-filter input {
+            min-height: 44px;
+        }
+
     }
 </style>
 
@@ -213,161 +295,105 @@
 
         const api = 'api/reports/index.php';
 
-        // Format Rupiah
-        function formatRupiah(value) {
+        function escapeHTML(value) {
+            return String(value == null ? '' : value).replace(/[&<>"']/g, function(char) {
+                return {
+                    '&': '&amp;',
+                    '<': '&lt;',
+                    '>': '&gt;',
+                    '"': '&quot;',
+                    "'": '&#039;'
+                }[char];
+            });
+        }
 
+        function formatRupiah(value) {
             return new Intl.NumberFormat('id-ID', {
                 style: 'currency',
                 currency: 'IDR',
                 maximumFractionDigits: 0
             }).format(Number(value || 0));
-
         }
 
-        // Inisialisasi tabel produk terlaris
-        $('#reportTopProducts').datagrid({
+        function formatNumber(value) {
+            return Number(value || 0).toLocaleString('id-ID');
+        }
 
+        $('#reportTopProducts').datalist({
             width: '100%',
-            height: 300,
-            fitColumns: true,
-            striped: true,
-            nowrap: false,
-
-            columns: [
-                [
-
-                    {
-                        field: 'product_id',
-                        title: 'ID',
-                        width: 45
-                    },
-
-                    {
-                        field: 'product_name',
-                        title: 'Nama Produk',
-                        width: 160
-                    },
-
-                    {
-                        field: 'total_quantity',
-                        title: 'Jumlah Terjual',
-                        width: 100,
-                        align: 'center'
-                    },
-
-                    {
-                        field: 'total_revenue',
-                        title: 'Total Penjualan',
-                        width: 130,
-                        formatter: function(value) {
-                            return formatRupiah(value);
-                        }
-                    }
-
-                ]
-            ]
-
+            height: 'auto',
+            border: false,
+            lines: true,
+            singleSelect: true,
+            valueField: 'product_id',
+            textField: 'product_name',
+            textFormatter: function(value, row) {
+                return '<article class="report-list-item">' +
+                    '<strong>' + escapeHTML(row.product_name) + '</strong>' +
+                    '<span>ID produk: ' + formatNumber(row.product_id) + '</span>' +
+                    '<span>Jumlah terjual: ' + formatNumber(row.total_quantity) + '</span>' +
+                    '<span class="report-list-total">Total penjualan: ' +
+                    formatRupiah(row.total_revenue) + '</span>' +
+                    '</article>';
+            }
         });
 
-        // Inisialisasi tabel penjualan
-        $('#reportSalesGrid').datagrid({
-
+        $('#reportSalesGrid').datalist({
             width: '100%',
-            height: 350,
-            fitColumns: true,
-            striped: true,
-            nowrap: false,
-
-            columns: [
-                [
-
-                    {
-                        field: 'invoice_number',
-                        title: 'Nomor Invoice',
-                        width: 120
-                    },
-
-                    {
-                        field: 'sale_date',
-                        title: 'Tanggal',
-                        width: 130
-                    },
-
-                    {
-                        field: 'customer_name',
-                        title: 'Pelanggan',
-                        width: 130
-                    },
-
-                    {
-                        field: 'grand_total',
-                        title: 'Total',
-                        width: 120,
-                        formatter: function(value) {
-                            return formatRupiah(value);
-                        }
-                    },
-
-                    {
-                        field: 'payment_method',
-                        title: 'Pembayaran',
-                        width: 90
-                    }
-
-                ]
-            ]
-
+            height: 'auto',
+            border: false,
+            lines: true,
+            singleSelect: true,
+            valueField: 'sale_id',
+            textField: 'invoice_number',
+            textFormatter: function(value, row) {
+                return '<article class="report-list-item">' +
+                    '<strong>' + escapeHTML(row.invoice_number) + '</strong>' +
+                    '<span>Tanggal: ' + escapeHTML(row.sale_date) + '</span>' +
+                    '<span>Pelanggan: ' +
+                    escapeHTML(row.customer_name || 'Pelanggan umum') + '</span>' +
+                    '<span>Pembayaran: ' +
+                    escapeHTML(row.payment_method || '-') + '</span>' +
+                    '<span class="report-list-total">Total: ' +
+                    formatRupiah(row.grand_total) + '</span>' +
+                    '</article>';
+            }
         });
 
-        // Inisialisasi tabel pembelian
-        $('#reportPurchasesGrid').datagrid({
-
+        $('#reportPurchasesGrid').datalist({
             width: '100%',
-            height: 350,
-            fitColumns: true,
-            striped: true,
-            nowrap: false,
-
-            columns: [
-                [
-
-                    {
-                        field: 'purchase_number',
-                        title: 'Nomor Pembelian',
-                        width: 130
-                    },
-
-                    {
-                        field: 'purchase_date',
-                        title: 'Tanggal',
-                        width: 130
-                    },
-
-                    {
-                        field: 'supplier_id',
-                        title: 'ID Supplier',
-                        width: 80
-                    },
-
-                    {
-                        field: 'total_amount',
-                        title: 'Total Pembelian',
-                        width: 130,
-                        formatter: function(value) {
-                            return formatRupiah(value);
-                        }
-                    },
-
-                    {
-                        field: 'status',
-                        title: 'Status',
-                        width: 90
-                    }
-
-                ]
-            ]
-
+            height: 'auto',
+            border: false,
+            lines: true,
+            singleSelect: true,
+            valueField: 'purchase_id',
+            textField: 'purchase_number',
+            textFormatter: function(value, row) {
+                const status = {
+                    received: 'Diterima',
+                    pending: 'Menunggu penerimaan',
+                    cancelled: 'Dibatalkan'
+                }[row.status] || escapeHTML(row.status || '-');
+                return '<article class="report-list-item">' +
+                    '<strong>' + escapeHTML(row.purchase_number) + '</strong>' +
+                    '<span>Tanggal: ' + escapeHTML(row.purchase_date) + '</span>' +
+                    '<span>ID supplier: ' + formatNumber(row.supplier_id) + '</span>' +
+                    '<span>Status: ' + status + '</span>' +
+                    '<span class="report-list-total">Total pembelian: ' +
+                    formatRupiah(row.total_amount) + '</span>' +
+                    '</article>';
+            }
         });
+
+        function loadReportList(listSelector, emptySelector, rows) {
+            const data = Array.isArray(rows) ? rows : [];
+            $(listSelector).datalist('loadData', {
+                total: data.length,
+                rows: data
+            });
+            $(emptySelector).prop('hidden', data.length > 0);
+            if (data.length) $(listSelector).datalist('resize');
+        }
 
         // ==================================
         // LOAD LAPORAN DARI API
@@ -433,19 +459,20 @@
                     );
 
                     // Update tabel
-                    $('#reportTopProducts').datagrid(
-                        'loadData',
-                        data.top_products || []
+                    loadReportList(
+                        '#reportTopProducts',
+                        '#reportTopProductsEmpty',
+                        data.top_products
                     );
-
-                    $('#reportSalesGrid').datagrid(
-                        'loadData',
-                        data.sales || []
+                    loadReportList(
+                        '#reportSalesGrid',
+                        '#reportSalesEmpty',
+                        data.sales
                     );
-
-                    $('#reportPurchasesGrid').datagrid(
-                        'loadData',
-                        data.purchases || []
+                    loadReportList(
+                        '#reportPurchasesGrid',
+                        '#reportPurchasesEmpty',
+                        data.purchases
                     );
 
                     $('#reportMessage').text(

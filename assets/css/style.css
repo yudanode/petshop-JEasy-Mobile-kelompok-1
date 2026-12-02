@@ -525,6 +525,33 @@ table {
     background: transparent;
 }
 
+@media (max-width: 600px) {
+    body button,
+    body .l-btn,
+    body input:not([type="hidden"]),
+    body select,
+    body textarea,
+    body .textbox,
+    body .combo,
+    body .numberbox,
+    #menuPanel .m-list li a,
+    .bottom-nav a {
+        min-height: 44px !important;
+    }
+
+    .app-header-actions .easyui-linkbutton,
+    #menuPanel .l-btn,
+    .bottom-nav a {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .bottom-nav a {
+        display: flex;
+    }
+}
+
 /* Toolbar Mobile */
 
 #menuPanel .m-toolbar {

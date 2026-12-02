@@ -4,20 +4,42 @@
     <div class="section-heading">
         <div>
             <h2>Manajemen Stok</h2>
-            <p>Catat stok masuk, stok keluar, dan penyesuaian stok.</p>
+            <p>Pantau ketersediaan produk dan riwayat pergerakan stok.</p>
         </div>
         <a href="index.php?page=dashboard" class="easyui-linkbutton">Home</a>
     </div>
 
     <div class="stock-summary" id="stockSummary">
-        <div class="stock-summary-card"><span>Total pergerakan</span><strong id="smTotal">0</strong></div>
-        <div class="stock-summary-card"><span>Stok masuk</span><strong id="smIn">0</strong></div>
-        <div class="stock-summary-card"><span>Stok keluar</span><strong id="smOut">0</strong></div>
-        <div class="stock-summary-card"><span>Penyesuaian</span><strong id="smAdjust">0</strong></div>
+        <div class="stock-summary-card"><span>Total produk</span><strong id="smTotalProducts">—</strong></div>
+        <div class="stock-summary-card"><span>Total unit stok</span><strong id="smStockUnits">—</strong></div>
+        <div class="stock-summary-card"><span>Stok menipis</span><strong id="smLowStock">—</strong></div>
+        <div class="stock-summary-card"><span>Stok habis</span><strong id="smOutOfStock">—</strong></div>
     </div>
 
     <div class="stock-panel">
-        <h3>Catat pergerakan stok</h3>
+        <h3>Daftar Stok Produk</h3>
+        <div class="stock-filters stock-inventory-filters">
+            <input type="search" id="smInventorySearch" style="width:100%">
+            <select id="smInventoryCategory" style="width:100%">
+                <option value="">Semua kategori</option>
+            </select>
+            <select id="smInventoryFilter" style="width:100%">
+                <option value="">Semua status stok</option>
+                <option value="available">Tersedia</option>
+                <option value="low">Menipis</option>
+                <option value="out">Habis</option>
+            </select>
+        </div>
+        <p class="stock-status" id="smInventoryStatus" role="status">Memuat daftar stok...</p>
+        <div id="smInventoryList" class="stock-inventory-list" style="width:100%"></div>
+    </div>
+
+    <div class="stock-panel">
+        <h3>Catat pergerakan manual</h3>
+        <p class="stock-hint">
+            Gunakan untuk pergerakan manual yang bukan berasal dari pembelian atau checkout penjualan.
+            Pembelian dicatat melalui penerimaan pembelian; penjualan memperbarui stok melalui kasir.
+        </p>
         <form id="stockForm">
             <label>
                 Produk
@@ -37,7 +59,7 @@
                 </label>
                 <label>
                     Jumlah
-                    <input type="number" name="quantity" id="smQuantity" step="1" min="1" required>
+                    <input type="text" name="quantity" id="smQuantity" required>
                 </label>
             </div>
 
@@ -69,10 +91,11 @@
         <h3>Catat penerimaan dari pembelian</h3>
         <p class="stock-hint">
             Pilih pembelian yang barangnya sudah diterima. Sistem akan menambahkan stok dari seluruh detail pembelian
-            dan mencatat pergerakan IN satu kali untuk nomor pembelian tersebut.
+            dan mencatat pergerakan IN satu kali untuk nomor pembelian tersebut. Jangan mencatat pembelian yang sama
+            lagi melalui pergerakan manual.
         </p>
         <div class="stock-receive-row">
-            <select id="smPurchase">
+            <select id="smPurchase" style="width:100%" aria-label="Pilih pembelian yang diterima">
                 <option value="">Memuat pembelian...</option>
             </select>
             <button type="button" class="stock-primary" id="smReceive">Catat penerimaan</button>
@@ -88,10 +111,16 @@
             </div>
             <button type="button" class="stock-secondary" id="smRefresh">Refresh</button>
         </div>
+        <div class="stock-movement-summary" aria-label="Ringkasan jumlah catatan pergerakan">
+            <span>Catatan: <strong id="smTotal">0</strong></span>
+            <span>IN: <strong id="smIn">0</strong></span>
+            <span>OUT: <strong id="smOut">0</strong></span>
+            <span>Penyesuaian: <strong id="smAdjust">0</strong></span>
+        </div>
 
         <div class="stock-filters">
-            <input type="search" id="smSearch" placeholder="Cari produk, referensi, keterangan...">
-            <select id="smFilterType">
+            <input type="search" id="smSearch" style="width:100%">
+            <select id="smFilterType" style="width:100%">
                 <option value="">Semua jenis</option>
                 <option value="IN">Stok masuk</option>
                 <option value="OUT">Stok keluar</option>

@@ -13,7 +13,7 @@ catalog_run('GET', function (PDO $pdo) {
         FROM purchases p
         INNER JOIN suppliers s
             ON s.supplier_id = p.supplier_id
-        WHERE p.status <> 'cancelled'
+        WHERE COALESCE(p.status, 'received') <> 'cancelled'
         ORDER BY p.purchase_id DESC
     ")->fetchAll(PDO::FETCH_ASSOC);
 

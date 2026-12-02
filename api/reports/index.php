@@ -64,6 +64,7 @@ try {
         FROM sales
         WHERE sale_date >= ?
           AND sale_date < ?
+          AND paid_amount > 0
     ");
 
     $stmt->execute([$start, $end]);
@@ -76,11 +77,17 @@ try {
     $stmt = $pdo->prepare("
         SELECT
             COUNT(*) AS transaction_count,
-            COALESCE(SUM(total_amount), 0) AS total_purchases
-        FROM purchases
-        WHERE purchase_date >= ?
-          AND purchase_date < ?
-          AND status = 'received'
+            COALESCE(SUM(p.total_amount), 0) AS total_purchases
+        FROM purchases p
+        WHERE p.purchase_date >= ?
+          AND p.purchase_date < ?
+          AND COALESCE(p.status, 'received') <> 'cancelled'
+          AND EXISTS (
+              SELECT 1
+              FROM stock_movements sm
+              WHERE sm.reference_code = p.purchase_number
+                AND sm.movement_type = 'IN'
+          )
     ");
 
     $stmt->execute([$start, $end]);
@@ -96,6 +103,7 @@ try {
         JOIN sales s ON s.sale_id = sd.sale_id
         WHERE s.sale_date >= ?
           AND s.sale_date < ?
+          AND s.paid_amount > 0
     ");
 
     $stmt->execute([$start, $end]);
@@ -116,6 +124,7 @@ try {
         JOIN products p ON p.product_id = sd.product_id
         WHERE s.sale_date >= ?
           AND s.sale_date < ?
+          AND s.paid_amount > 0
         GROUP BY p.product_id, p.product_name
         ORDER BY total_quantity DESC
         LIMIT 10
@@ -141,6 +150,7 @@ try {
             ON c.customer_id = s.customer_id
         WHERE s.sale_date >= ?
           AND s.sale_date < ?
+          AND s.paid_amount > 0
         ORDER BY s.sale_date DESC
         LIMIT 50
     ");
@@ -154,16 +164,25 @@ try {
 
     $stmt = $pdo->prepare("
         SELECT
-            purchase_id,
-            purchase_number,
-            purchase_date,
-            supplier_id,
-            total_amount,
-            status
-        FROM purchases
-        WHERE purchase_date >= ?
-          AND purchase_date < ?
-        ORDER BY purchase_date DESC
+            p.purchase_id,
+            p.purchase_number,
+            p.purchase_date,
+            p.supplier_id,
+            p.total_amount,
+            CASE
+                WHEN p.status = 'cancelled' THEN 'cancelled'
+                WHEN EXISTS (
+                    SELECT 1
+                    FROM stock_movements sm
+                    WHERE sm.reference_code = p.purchase_number
+                      AND sm.movement_type = 'IN'
+                ) THEN 'received'
+                ELSE 'pending'
+            END AS status
+        FROM purchases p
+        WHERE p.purchase_date >= ?
+          AND p.purchase_date < ?
+        ORDER BY p.purchase_date DESC
         LIMIT 50
     ");
 

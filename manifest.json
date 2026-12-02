@@ -1,0 +1,24 @@
+{
+  "id": "/petshop/",
+  "name": "Pet Shop",
+  "short_name": "Pet Shop",
+  "start_url": "/petshop/",
+  "scope": "/petshop/",
+  "display": "standalone",
+  "theme_color": "#245c4a",
+  "background_color": "#f6f8f7",
+  "icons": [
+    {
+      "src": "/petshop/assets/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/petshop/assets/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}
