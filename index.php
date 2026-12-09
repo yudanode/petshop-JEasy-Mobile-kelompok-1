@@ -1,4 +1,6 @@
 <?php
+require_once __DIR__ . '/api/auth/auth-common.php';
+
 $pages = [
     'dashboard' => 'Dashboard',
     'categories' => 'Kategori',
@@ -13,12 +15,46 @@ $pages = [
     'reports' => 'Laporan'
 ];
 
-$page = $_GET['page'] ?? 'dashboard';
+$currentUser = auth_current_user();
+$requestedPage = $_GET['page'] ?? null;
 
-if (!is_string($page) || !isset($pages[$page])) {
-    $page = 'dashboard';
+if ($requestedPage === 'login') {
+    if ($currentUser) {
+        header('Location: index.php?page=' . rawurlencode(auth_default_page($currentUser['role_name'])));
+        exit;
+    }
+
+    define('PETSHOP_PAGE_ROUTER', true);
+    require __DIR__ . '/pages/login.php';
+    exit;
 }
 
+if (!$currentUser) {
+    header('Location: index.php?page=login');
+    exit;
+}
+
+$defaultPage = auth_default_page($currentUser['role_name']);
+$page = is_string($requestedPage) && isset($pages[$requestedPage])
+    ? $requestedPage
+    : $defaultPage;
+
+if (!auth_can_access_page($page, $currentUser['role_name'])) {
+    http_response_code(403);
+    echo '<!doctype html><html lang="id"><meta charset="utf-8"><title>Akses ditolak</title>'
+        . '<body><h1>Akses ditolak</h1><p>Akun Anda tidak memiliki izin membuka halaman ini.</p>'
+        . '<a href="index.php?page=' . htmlspecialchars($defaultPage, ENT_QUOTES, 'UTF-8') . '">Kembali ke modul Anda</a></body></html>';
+    exit;
+}
+
+define('PETSHOP_PAGE_ROUTER', true);
+$visiblePages = auth_allowed_pages($pages, $currentUser['role_name']);
+$bottomMenu = array_intersect_key([
+    'dashboard' => 'Home',
+    'products' => 'Produk',
+    'sales' => 'Kasir',
+    'stock' => 'Stok'
+], $visiblePages);
 $pageFile = __DIR__ . '/pages/' . $page . '.php';
 ?>
 
@@ -63,9 +99,17 @@ $pageFile = __DIR__ . '/pages/' . $page . '.php';
 
                 <div class="app-header-actions">
 
-                    <span class="local-label">
-                        LAN lokal
+                    <span class="local-label"
+                        title="<?= htmlspecialchars($currentUser['name'], ENT_QUOTES, 'UTF-8') ?>">
+                        <?= htmlspecialchars($currentUser['role_name'], ENT_QUOTES, 'UTF-8') ?>
                     </span>
+
+                    <button type="button"
+                        id="logoutButton"
+                        class="easyui-linkbutton"
+                        data-options="plain:true,outline:true">
+                        Keluar
+                    </button>
 
                     <a href="javascript:void(0)"
                         class="easyui-linkbutton"
@@ -105,16 +149,8 @@ $pageFile = __DIR__ . '/pages/' . $page . '.php';
             </main>
 
             <!-- NAVIGASI BAWAH -->
-            <nav class="bottom-nav" aria-label="Navigasi utama">
-
-                <?php
-                $bottomMenu = [
-                    'dashboard' => 'Home',
-                    'products' => 'Produk',
-                    'sales' => 'Kasir',
-                    'stock' => 'Stok'
-                ];
-                ?>
+            <nav class="bottom-nav" aria-label="Navigasi utama"
+                style="grid-template-columns: repeat(<?= max(1, count($bottomMenu)) ?>, minmax(0, 1fr))">
 
                 <?php foreach ($bottomMenu as $key => $label): ?>
 
@@ -172,7 +208,7 @@ $pageFile = __DIR__ . '/pages/' . $page . '.php';
 
             <ul class="m-list">
 
-                <?php foreach ($pages as $key => $label): ?>
+                <?php foreach ($visiblePages as $key => $label): ?>
 
                     <li>
 
@@ -208,6 +244,19 @@ $pageFile = __DIR__ . '/pages/' . $page . '.php';
     <!-- APP JAVASCRIPT -->
     <script src="assets/js/app.js"></script>
     <script>
+        document.getElementById('logoutButton').addEventListener('click', async function () {
+            try {
+                const response = await fetch('api/auth/logout.php', { method: 'POST' });
+                const result = await response.json();
+                if (!response.ok || !result.success) {
+                    throw new Error(result.message || 'Gagal keluar.');
+                }
+                window.location.replace('index.php?page=login');
+            } catch (error) {
+                window.alert(error.message || 'Tidak dapat menghubungi server.');
+            }
+        });
+
         if ('serviceWorker' in navigator) {
             window.addEventListener('load', function () {
                 navigator.serviceWorker.register('/petshop/service-worker.js', {

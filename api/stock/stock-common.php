@@ -16,43 +16,16 @@ function stock_read_input(): array
     return $_POST;
 }
 
-/**
- * Mengambil user dari session bila tersedia.
- * Untuk versi demo tanpa login, gunakan user pertama pada tabel users.
- */
-function stock_current_user_id(PDO $pdo): int
+function stock_current_user_id(): int
 {
-    if (session_status() === PHP_SESSION_NONE) {
-        session_start();
-    }
-
-    $userId = (int) (
-        $_SESSION['user_id']
-        ?? $_SESSION['user']['user_id']
-        ?? $_SESSION['user_data']['user_id']
-        ?? 0
-    );
-
-    if ($userId > 0) {
-        $check = $pdo->prepare('SELECT user_id FROM users WHERE user_id = ?');
-        $check->execute([$userId]);
-
-        if ($check->fetchColumn()) {
-            return $userId;
-        }
-    }
-
-    $firstUser = (int) $pdo->query(
-        'SELECT user_id FROM users ORDER BY user_id ASC LIMIT 1'
-    )->fetchColumn();
-
-    if ($firstUser <= 0) {
+    $userId = auth_current_user_id();
+    if ($userId <= 0) {
         throw new InvalidArgumentException(
-            'Belum ada pengguna pada tabel users. Tambahkan minimal satu pengguna terlebih dahulu.'
+            'Sesi pengguna tidak valid. Silakan masuk kembali.'
         );
     }
 
-    return $firstUser;
+    return $userId;
 }
 
 /**

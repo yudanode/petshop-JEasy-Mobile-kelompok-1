@@ -1,10 +1,6 @@
 <?php
 require __DIR__ . '/../catalog-common.php';
 
-if (session_status() === PHP_SESSION_NONE) {
-    session_start();
-}
-
 $input = json_decode(file_get_contents('php://input'), true);
 if (!is_array($input)) {
     $input = $_POST;
@@ -12,28 +8,13 @@ if (!is_array($input)) {
 
 catalog_run('POST', function (PDO $pdo) use ($input) {
 
-    // Jika session login tersedia, gunakan user yang sedang login.
-    // Untuk demo satu dashboard tanpa login, gunakan user pertama di tabel users.
-    $userId = (int) (
-        $_SESSION['user_id']
-        ?? $_SESSION['user']['user_id']
-        ?? $_SESSION['user_data']['user_id']
-        ?? 0
-    );
-
-    if ($userId <= 0) {
-        $userId = (int) $pdo->query("
-            SELECT user_id
-            FROM users
-            ORDER BY user_id ASC
-            LIMIT 1
-        ")->fetchColumn();
-    }
-
+    $userId = auth_current_user_id();
     if ($userId <= 0) {
         catalog_response(
             false,
-            'Belum ada data pengguna/kasir di tabel users. Tambahkan minimal satu user terlebih dahulu.'
+            'Sesi pengguna tidak valid. Silakan masuk kembali.',
+            null,
+            401
         );
         return;
     }

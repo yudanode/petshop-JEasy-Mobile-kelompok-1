@@ -1,5 +1,6 @@
 <?php
 // Helper khusus modul kategori dan produk.
+require_once __DIR__ . '/auth/auth-common.php';
 header('Content-Type: application/json; charset=utf-8');
 header('Cache-Control: no-store');
 
@@ -12,6 +13,8 @@ function catalog_response(bool $success, string $message, $data = null, int $sta
 
 function catalog_run(string $method, callable $action): void
 {
+    auth_require_api_access();
+
     if ($_SERVER['REQUEST_METHOD'] !== $method) {
         header('Allow: ' . $method);
         catalog_response(false, 'Metode HTTP tidak diizinkan.', null, 405);

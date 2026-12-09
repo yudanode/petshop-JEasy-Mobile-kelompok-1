@@ -68,7 +68,7 @@ catalog_run('POST', function (PDO $pdo) use ($input) {
             return;
         }
 
-        $userId = stock_current_user_id($pdo);
+        $userId = stock_current_user_id();
         $insertMovement = $pdo->prepare("
             INSERT INTO stock_movements
                 (product_id, user_id, movement_type, quantity, reference_code, notes)

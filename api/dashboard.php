@@ -1,4 +1,7 @@
 <?php
+require_once __DIR__ . '/auth/auth-common.php';
+auth_require_api_access('dashboard');
+
 header('Content-Type: application/json; charset=utf-8');
 header('Cache-Control: no-store');
 

@@ -14,6 +14,9 @@ function reportResponse(bool $success, string $message, $data = null, int $statu
     exit;
 }
 
+require_once __DIR__ . '/../auth/auth-common.php';
+auth_require_api_access('reports');
+
 // Hanya menerima GET
 if ($_SERVER['REQUEST_METHOD'] !== 'GET') {
     header('Allow: GET');

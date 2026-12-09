@@ -13,24 +13,19 @@ catalog_run('POST', function (PDO $pdo) use ($input) {
     $supplierId = (int) ($input['supplier_id'] ?? 0);
     $purchaseNumber = trim($input['purchase_number'] ?? '');
     $purchaseDate = trim($input['purchase_date'] ?? '');
+    $userId = auth_current_user_id();
 
     if ($supplierId <= 0) {
         catalog_response(false, 'Supplier wajib dipilih.');
         return;
     }
 
-    // Ambil operator pertama karena aplikasi belum menggunakan login
-    $user = $pdo->query("
-        SELECT user_id
-        FROM users
-        ORDER BY user_id ASC
-        LIMIT 1
-    ")->fetch();
-
-    if (!$user) {
+    if ($userId <= 0) {
         catalog_response(
             false,
-            'Belum ada pengguna di tabel users. Tambahkan satu operator terlebih dahulu.'
+            'Sesi pengguna tidak valid. Silakan masuk kembali.',
+            null,
+            401
         );
         return;
     }
@@ -86,7 +81,7 @@ catalog_run('POST', function (PDO $pdo) use ($input) {
 
         $stmt->execute([
             $supplierId,
-            $user['user_id'],
+            $userId,
             $purchaseNumber,
             $purchaseDate . ' 00:00:00'
         ]);
@@ -106,7 +101,7 @@ catalog_run('POST', function (PDO $pdo) use ($input) {
 
         $stmt->execute([
             $supplierId,
-            $user['user_id'],
+            $userId,
             $purchaseNumber
         ]);
     }

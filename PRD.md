@@ -77,7 +77,7 @@ diinstal sebagai PWA.
 -   Migrasi ke Laravel, Node.js, React, Vue, Firebase, atau database
     lain.
 -   Aplikasi native Android/iOS.
--   Login, role, permission, atau autentikasi kompleks.
+-   Autentikasi kompleks dan pengelolaan permission yang dapat dikonfigurasi.
 -   Payment gateway sungguhan.
 -   Sinkronisasi transaksi offline.
 -   Multi-cabang/multi-gudang.
@@ -96,8 +96,14 @@ diinstal sebagai PWA.
 -   **Anggota kelompok:** mengakses aplikasi dari perangkat
     masing-masing dan mengembangkan kode melalui GitHub.
 
-Saat ini aplikasi menggunakan dashboard bersama tanpa login. Jangan
-menambahkan login tanpa keputusan baru.
+Aplikasi menggunakan login dengan role `Admin`, `Produk`, `Pembelian`,
+dan `Kasir`. Admin dapat membuka seluruh modul. `Produk` mengelola
+Kategori dan Produk; `Pembelian` mengelola Supplier, Pembelian, Detail
+Pembelian, dan Stok; `Kasir` mengelola Pelanggan, Penjualan, dan Detail
+Penjualan. Dashboard dan Laporan hanya untuk Admin. Role Pembelian dan
+Kasir dapat membaca data produk yang diperlukan untuk transaksi, tetapi
+tidak dapat mengubah master produk. Pemeriksaan akses dilakukan pada
+halaman dan API PHP, bukan hanya dengan menyembunyikan menu.
 
 ### Lingkungan teknis
 
@@ -539,7 +545,7 @@ status kode aktual sebelum mulai.
 5.  PWA menjadi lapisan instalasi, bukan pengganti JEasyUI Mobile.
 6.  Tidak perlu hosting publik untuk demonstrasi LAN.
 7.  Tidak perlu Docker/Nginx untuk ruang lingkup saat ini.
-8.  Tidak menambahkan login kecuali diminta.
+8.  Login dan role aplikasi membatasi akses modul sesuai tanggung jawab.
 9.  Tidak merusak modul yang telah berjalan.
 10. Modul Produk versi final menjadi acuan implementasi CRUD mobile.
 

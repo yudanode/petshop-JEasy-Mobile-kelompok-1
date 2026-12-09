@@ -1,3 +1,9 @@
+<?php
+if (!defined('PETSHOP_PAGE_ROUTER')) {
+    http_response_code(404);
+    exit;
+}
+?>
 <link rel="stylesheet" href="assets/css/stock.css">
 
 <section class="stock-module" id="stockModule">

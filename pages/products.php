@@ -1,3 +1,9 @@
+<?php
+if (!defined('PETSHOP_PAGE_ROUTER')) {
+    http_response_code(404);
+    exit;
+}
+?>
 <section id="productsModule">
 
     <style>

@@ -37,7 +37,7 @@ catalog_run('POST', function (PDO $pdo) use ($input) {
 
         $pdo->beginTransaction();
 
-        $userId = stock_current_user_id($pdo);
+        $userId = stock_current_user_id();
         $stockResult = stock_apply_delta($pdo, $productId, $delta);
 
         $insert = $pdo->prepare("

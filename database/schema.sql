@@ -156,7 +156,9 @@ CREATE TABLE `roles` (
 
 INSERT INTO `roles` (`role_id`, `role_name`, `description`) VALUES
 (1, 'Admin', 'Mengelola seluruh sistem'),
-(2, 'Kasir', 'Mengelola transaksi penjualan');
+(2, 'Kasir', 'Mengelola pelanggan dan transaksi penjualan'),
+(3, 'Produk', 'Mengelola kategori dan produk'),
+(4, 'Pembelian', 'Mengelola supplier, pembelian, detail pembelian, dan stok');
 
 -- --------------------------------------------------------
 
